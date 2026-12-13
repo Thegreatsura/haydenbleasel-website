@@ -5,7 +5,12 @@ import SiteFooter from "@/components/site-footer.astro";
 import SiteNav from "@/components/site-nav.astro";
 import Layout from "@/layouts/layout.astro";
 import { identity, person } from "@/lib/person";
-import { formatPostDate, postMarkdownPath, postPath } from "@/lib/posts";
+import {
+  formatPostDate,
+  postBreadcrumbs,
+  postMarkdownPath,
+  postPath,
+} from "@/lib/posts";
 import { socialImagePath } from "@/lib/social-image";
 
 import "@/styles/post.css";
@@ -36,17 +41,22 @@ const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
 const canonical = `${identity}${postPath(post.id)}`;
 const jsonLd = {
   "@context": "https://schema.org",
-  "@id": `${canonical}#article`,
-  "@type": "BlogPosting",
-  author: person,
-  datePublished: date.toISOString(),
-  ...(updated && { dateModified: updated.toISOString() }),
-  description,
-  headline: title,
-  image: `${identity}${socialImagePath(postPath(post.id))}`,
-  inLanguage: "en",
-  mainEntityOfPage: canonical,
-  url: canonical,
+  "@graph": [
+    {
+      "@id": `${canonical}#article`,
+      "@type": "BlogPosting",
+      author: person,
+      datePublished: date.toISOString(),
+      ...(updated && { dateModified: updated.toISOString() }),
+      description,
+      headline: title,
+      image: `${identity}${socialImagePath(postPath(post.id))}`,
+      inLanguage: "en",
+      mainEntityOfPage: canonical,
+      url: canonical,
+    },
+    postBreadcrumbs(post.id, title),
+  ],
 };
 ---
 

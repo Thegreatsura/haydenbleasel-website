@@ -66,7 +66,7 @@ The title comes from the frontmatter, so start the body with prose and use `##` 
 
 Posts are listed newest first on `/writing`, the latest three appear on the homepage, and every post is added to the RSS feed and sitemap automatically. Each post also gets a social card built with Takumi from its title, description and date. It's served at `/og/<post-path>.png` (so `/og/writing/streamdown.png`) and linked in the page's Open Graph, Twitter and article metadata.
 
-For a substantive editorial revision, add `updated: YYYY-MM-DD`. This sets the article's modified-time metadata and the sitemap's `lastmod`, but the post itself only shows the original date. Keep `date` as the original publication date, and never derive `updated` from the build time.
+For a substantive editorial revision, add `updated: YYYY-MM-DD`. This sets the article's modified-time metadata and moves the sitemap's `lastmod`, which is otherwise the publication date, but the post itself only shows the original date. Keep `date` as the original publication date, and never derive `updated` from the build time.
 
 ## Other content
 
@@ -80,10 +80,10 @@ Most of the rest of the site comes from typed data in `src/lib/`:
 | `press.ts` | `/press` |
 | `writing.ts` | Articles and courses published elsewhere, on `/writing` and in the RSS feed. Give each new entry the publication `date` shown on the article: the feed dates an entry without one to January 1 of its `year` |
 | `pages.ts` | Titles and descriptions for each page's metadata and social card |
-| `person.ts` | The bio and schema.org `Person` data used in page metadata |
+| `person.ts` | The bio and schema.org `Person` data used in page metadata, including my profiles on other sites (`sameAs`), and the `WebSite` node the homepage declares, which is where Google reads the site's name |
 | `redirects.ts` | Redirects for old URLs, applied in `src/middleware.ts`. Middleware only runs for paths that match a route, so `src/pages/[...path].ts` catches the rest and serves the 404 page when nothing redirects |
 
-The work history on the About page is written directly in `src/pages/about.astro`.
+The work history on the About page is written directly in `src/pages/about.astro`, and the social icons in the footer in `src/components/social-links.astro`.
 
 ## Reels
 
@@ -103,6 +103,8 @@ The page is prerendered, so a new reel appears the next time the site deploys. W
 - `public/_headers` also sets the Content-Security-Policy. A new third-party script, image host or request target has to be added to it, or browsers block it.
 - Every post is also built as Markdown at `<post URL>.md` and indexed in `/llms.txt`, for agents and answer engines. Both are generated from the posts collection.
 - Structured data for projects comes from `projectSchema` in `src/lib/projects.ts`. `vercelProjects` in that file mirrors the "Created" list under Vercel on the About page, so change them together.
+- Each post's structured data includes a `BreadcrumbList` (`postBreadcrumbs` in `src/lib/posts.ts`): the homepage, Writing, then the post.
+- The favicons are cut from `public/photo-1x1.jpg`, with corners rounded by 3/32 of the width. Pages link to `public/icon.png`, which is 96 pixels because Google asks for more than 48 for the icon beside search results. `public/favicon.ico` holds 16, 32 and 48 pixel copies for clients that request that path without reading the page.
 - `/api/subscribe` is limited to 5 signups a minute per visitor address by the `SUBSCRIBE_LIMITER` rate limiting binding in `wrangler.jsonc`, and ignores submissions that fill the form's hidden `website` field.
 - Put client-side behavior in a `src/lib/` module that the component's `<script>` imports, like `nav-hover.ts` or `stack-tabs.ts`, so it's covered by tests. Logic inside an `.astro` file isn't.
 - CSS is inlined into every page (`build.inlineStylesheets: "always"`) rather than loaded as a separate stylesheet. With an external stylesheet, desktop Chrome occasionally painted pages unstyled on internal navigation before snapping into place, a layout shift of about 0.55 (1.0 on About). Keep it inline unless the CSS grows several times larger than its current ~6 KB gzipped.

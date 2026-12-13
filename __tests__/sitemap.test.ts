@@ -22,7 +22,7 @@ describe("sitemap", () => {
     expect(body).toContain("<loc>");
   });
 
-  test("only uses explicit editorial dates for lastmod", async () => {
+  test("dates posts by their last revision, or else their publication", async () => {
     const response = await call();
     const body = await response.text();
 
@@ -32,9 +32,24 @@ describe("sitemap", () => {
     const revised = entries.find((entry) =>
       entry.includes("/writing/first-post</loc>")
     );
+    const unrevised = entries.find((entry) =>
+      entry.includes("/writing/second-post</loc>")
+    );
     expect(revised).toContain("<lastmod>2025-02-01</lastmod>");
-    for (const unchangedEntry of entries.filter((entry) => entry !== revised)) {
-      expect(unchangedEntry).not.toContain("<lastmod>");
+    expect(unrevised).toContain("<lastmod>2025-01-03</lastmod>");
+  });
+
+  test("leaves pages without a date of their own undated", async () => {
+    const response = await call();
+    const body = await response.text();
+
+    const entries = [...body.matchAll(/<url>[\s\S]*?<\/url>/gu)].map(
+      (match) => match[0]
+    );
+    const pages = entries.filter((entry) => !entry.includes("/writing/"));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      expect(page).not.toContain("<lastmod>");
     }
     expect(body).not.toContain("<changefreq>");
     expect(body).not.toContain("<priority>");

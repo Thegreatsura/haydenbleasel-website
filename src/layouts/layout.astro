@@ -2,7 +2,13 @@
 import "@/styles/globals.css";
 import { pagePath } from "@/lib/page-path";
 import { homeDescription, homeTitle } from "@/lib/pages";
-import { identity, person, primaryPortrait } from "@/lib/person";
+import {
+  identity,
+  person,
+  primaryPortrait,
+  website,
+  websiteId,
+} from "@/lib/person";
 import { projects, projectSchema } from "@/lib/projects";
 import { socialImage } from "@/lib/social-image";
 import { url } from "@/lib/url";
@@ -40,21 +46,28 @@ const ogImage = new URL(image.path, identity).toString();
 const ogImageAlt =
   image.alt ?? `${title.replace(/ \| Hayden Bleasel$/u, "")} — ${description}`;
 
-// The homepage is the canonical identity URL: a ProfilePage wrapping the
-// Person. Subpages pass their own page-level node via the jsonLd prop.
+// The homepage is the canonical identity URL: the WebSite, and a ProfilePage
+// wrapping the Person. Subpages pass their own page-level node via the jsonLd
+// prop.
 const jsonLd = jsonLdProp ?? {
   "@context": "https://schema.org",
-  "@id": `${identity}/#profilepage`,
-  "@type": "ProfilePage",
-  description,
-  // The projects listed on the homepage.
-  hasPart: projects
-    .filter((project) => project.status === "Active")
-    .map((project) => projectSchema(project)),
-  mainEntity: person,
-  name: title,
-  primaryImageOfPage: primaryPortrait,
-  url: identity,
+  "@graph": [
+    website,
+    {
+      "@id": `${identity}/#profilepage`,
+      "@type": "ProfilePage",
+      description,
+      // The projects listed on the homepage.
+      hasPart: projects
+        .filter((project) => project.status === "Active")
+        .map((project) => projectSchema(project)),
+      isPartOf: { "@id": websiteId },
+      mainEntity: person,
+      name: title,
+      primaryImageOfPage: primaryPortrait,
+      url: identity,
+    },
+  ],
 };
 ---
 

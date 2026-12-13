@@ -5,6 +5,7 @@ import {
   formatPostDate,
   getPosts,
   isPostPath,
+  postBreadcrumbs,
   postMarkdownPath,
   postPath,
 } from "../src/lib/posts";
@@ -31,6 +32,33 @@ describe("posts", () => {
   test("each post has a Markdown copy beside it", () => {
     expect(postMarkdownPath("streamdown")).toBe("/writing/streamdown.md");
     expect(postMarkdownPath("taking-away")).toBe("/writing/taking-away.md");
+  });
+
+  test("places a post under Writing in its breadcrumb trail", () => {
+    expect(postBreadcrumbs("streamdown", "Building Streamdown")).toEqual({
+      "@id": "https://haydenbleasel.com/writing/streamdown#breadcrumb",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          item: "https://haydenbleasel.com",
+          name: "Hayden Bleasel",
+          position: 1,
+        },
+        {
+          "@type": "ListItem",
+          item: "https://haydenbleasel.com/writing",
+          name: "Writing",
+          position: 2,
+        },
+        {
+          "@type": "ListItem",
+          item: "https://haydenbleasel.com/writing/streamdown",
+          name: "Building Streamdown",
+          position: 3,
+        },
+      ],
+    });
   });
 
   test("finds the posts published either side of one", () => {

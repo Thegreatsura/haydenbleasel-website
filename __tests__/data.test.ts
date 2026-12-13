@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 
-import { identity, person, primaryPortrait } from "../src/lib/person";
+import { identity, person, primaryPortrait, website } from "../src/lib/person";
 import { press } from "../src/lib/press";
 import { projectSchema, projects, vercelProjects } from "../src/lib/projects";
 import { portraitImage } from "../src/lib/social-image";
@@ -42,6 +42,16 @@ describe("person", () => {
     for (const url of person.sameAs) {
       expect(url.startsWith("https://")).toBe(true);
     }
+  });
+
+  test("the site carries my name and names me as its publisher", () => {
+    expect(website).toMatchObject({
+      "@id": `${identity}/#website`,
+      "@type": "WebSite",
+      name: "Hayden Bleasel",
+      publisher: { "@id": person["@id"] },
+      url: identity,
+    });
   });
 });
 
