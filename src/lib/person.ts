@@ -84,6 +84,7 @@ export const person = {
     "https://x.com/haydenbleasel",
     "https://www.linkedin.com/in/haydenbleasel/",
     "https://github.com/haydenbleasel",
+    "https://www.instagram.com/hayden.bleasel/",
     "https://bsky.app/profile/haydenbleasel.com",
     "https://mastodon.social/@haydenbleasel",
     "https://dribbble.com/haydenbleasel",
@@ -104,3 +105,18 @@ export const person = {
 
 /** Reference to the Person by @id, for nodes that shouldn't re-embed it. */
 export const personRef = { "@id": personId };
+
+export const websiteId = `${identity}/#website`;
+
+/**
+ * The site itself, declared on the homepage. Google takes the name it shows
+ * for a site in search results from this node.
+ */
+export const website = {
+  "@id": websiteId,
+  "@type": "WebSite",
+  inLanguage: "en",
+  name: person.name,
+  publisher: personRef,
+  url: identity,
+};

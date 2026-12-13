@@ -7,7 +7,9 @@ import { url } from "@/lib/url";
 
 export const prerender = true;
 
-// Only explicitly dated editorial updates get <lastmod>, never build times.
+// A post's <lastmod> is its last editorial revision, or else the day it was
+// published. The other pages have no date of their own, and the build time
+// would claim a change on every deploy, so they go without.
 export const GET: APIRoute = async () => {
   const posts = await getPosts();
   const entries = [
@@ -17,7 +19,7 @@ export const GET: APIRoute = async () => {
     })),
     ...posts.map((post) => ({
       path: postPath(post.id),
-      updated: post.data.updated,
+      updated: post.data.updated ?? post.data.date,
     })),
   ]
     .map((page) => {
