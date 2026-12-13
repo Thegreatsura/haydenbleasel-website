@@ -14,11 +14,10 @@ export interface PressItem {
 export const press: PressItem[] = [
   {
     mentionsMe: true,
-    note: "Nominated by my peers in the Design category of the Cosign Awards 2026.",
-    outlet: "Cosign",
-    title: "Cosign Awards 2026: Design nominee",
-    type: "award",
-    url: "https://cosign.co/awards/design",
+    note: "A look at what Pikku, my autonomous AI capybara, costs to run.",
+    outlet: "Developers Codex",
+    title: "AI agent cost: Pikku's 23-cent day comes with a caching catch",
+    url: "https://developerscodex.com/ai-agent-cost-pikku/",
     year: 2026,
   },
   {
