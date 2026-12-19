@@ -222,13 +222,13 @@ describe("getReels", () => {
     );
   });
 
-  test("fails with Instagram's reason when the API refuses", async () => {
+  test("keeps upstream error messages out of build logs", async () => {
     const { fetch } = api(
       Response.json(
         {
           error: {
             code: 190,
-            message: "Error validating access token: Session has expired",
+            message: `Error validating access token ${TOKEN}`,
             type: "OAuthException",
           },
         },
@@ -237,25 +237,27 @@ describe("getReels", () => {
     );
 
     expect(await failure(getReels(TOKEN, fetch))).toMatchObject({
-      message:
-        "Instagram responded 400: Error validating access token: Session has expired",
+      message: "Instagram responded 400",
     });
   });
 
-  test("fails with the response body when it isn't Instagram's error format", async () => {
+  test("discards non-JSON provider errors", async () => {
     const { fetch } = instagram(new Response("Bad gateway", { status: 502 }));
 
     expect(await failure(getReels(TOKEN, fetch))).toMatchObject({
-      message: "Instagram responded 502: Bad gateway",
+      message: "Instagram responded 502",
     });
   });
 
-  test("never puts the token in an error", async () => {
-    const { fetch } = api(new Response("Bad gateway", { status: 502 }));
-
-    const error = await failure(getReels(TOKEN, fetch));
-
-    expect(String(error)).not.toContain(TOKEN);
+  test("redacts malformed JSON and network exceptions", async () => {
+    const { fetch, send } = api(new Response(TOKEN));
+    expect(await failure(getReels(TOKEN, fetch))).toMatchObject({
+      message: "Invalid JSON from Instagram",
+    });
+    send.mockRejectedValueOnce(new Error(TOKEN));
+    expect(await failure(getReels(TOKEN, fetch))).toMatchObject({
+      message: "Instagram request failed",
+    });
   });
 
   test("rejects an account that isn't in the expected shape", async () => {

@@ -113,6 +113,13 @@ describe("reel covers", () => {
     });
   });
 
+  test("doesn't expose signed URLs from network errors", async () => {
+    fetchSpy.mockRejectedValue(new Error(COVER));
+    expect(await failure(get({ thumbnail: COVER }))).toMatchObject({
+      message: "Could not fetch the cover of reel 2",
+    });
+  });
+
   test("fails the build when the cover isn't an image", async () => {
     fetchSpy.mockResolvedValue(new Response("<html>Sign in</html>"));
 

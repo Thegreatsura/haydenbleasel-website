@@ -37,9 +37,15 @@ export const GET: APIRoute<Props> = async ({ params, props }) => {
     return new Response("Not found", { status: 404 });
   }
 
-  const response = await fetch(props.thumbnail, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  });
+  let response: Response;
+  try {
+    response = await fetch(props.thumbnail, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    });
+  } catch {
+    // Some network errors include the full signed cover URL.
+    throw new Error(`Could not fetch the cover of reel ${params.id}`);
+  }
   if (!response.ok) {
     throw new Error(
       `Instagram responded ${response.status} for the cover of reel ${params.id}`

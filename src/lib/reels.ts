@@ -77,17 +77,6 @@ const mediaPage = z.object({
 
 type Media = z.infer<typeof mediaPage>["data"][number];
 
-const errorMessage = z.object({ error: z.object({ message: z.string() }) });
-
-const describeFailure = async (response: Response) => {
-  const body = await response.text();
-  try {
-    return errorMessage.parse(JSON.parse(body)).error.message;
-  } catch {
-    return body;
-  }
-};
-
 // The token goes in a header, so it's never part of a URL that gets logged.
 const request = async (
   path: string,
@@ -100,17 +89,26 @@ const request = async (
     url.searchParams.set(name, value);
   }
 
-  const response = await send(url, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  });
+  // Build logs may be public. Keep upstream response bodies and exceptions
+  // (including any echoed credentials) out of the build failure.
+  let response: Response;
+  try {
+    response = await send(url, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    });
+  } catch {
+    throw new Error("Instagram request failed");
+  }
   if (!response.ok) {
-    throw new Error(
-      `Instagram responded ${response.status}: ${await describeFailure(response)}`
-    );
+    throw new Error(`Instagram responded ${response.status}`);
   }
 
-  return await response.json();
+  try {
+    return await response.json();
+  } catch {
+    throw new Error("Invalid JSON from Instagram");
+  }
 };
 
 // The Instagram account the token was generated for.

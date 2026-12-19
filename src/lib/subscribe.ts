@@ -137,14 +137,13 @@ export const subscribe = async (
     });
     if (!response.ok) {
       console.error(
-        `Newsletter signup failed: Resend responded ${response.status}`,
-        await response.text()
+        `Newsletter signup failed: Resend responded ${response.status}`
       );
       return respond(request, "failed");
     }
     return respond(request, "subscribed");
-  } catch (error) {
-    console.error("Newsletter signup failed: Resend request errored", error);
+  } catch {
+    console.error("Newsletter signup failed: Resend request errored");
     return respond(request, "failed");
   }
 };

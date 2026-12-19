@@ -172,7 +172,7 @@ describe("subscribe", () => {
   test("returns a retryable error when Resend rejects the request", async () => {
     const send = mock(() =>
       Promise.resolve(
-        Response.json({ message: "Rate limit exceeded" }, { status: 429 })
+        Response.json({ message: "Rejected test@example.com" }, { status: 429 })
       )
     );
     const response = await subscribe(
@@ -185,10 +185,9 @@ describe("subscribe", () => {
       error: "Signup could not be completed. Please try again.",
       message: "",
     });
-    expect(logged).toHaveBeenCalledWith(
-      "Newsletter signup failed: Resend responded 429",
-      JSON.stringify({ message: "Rate limit exceeded" })
-    );
+    expect(logged.mock.calls).toEqual([
+      ["Newsletter signup failed: Resend responded 429"],
+    ]);
   });
 
   test("returns a retryable error when the network fails", async () => {
@@ -204,10 +203,9 @@ describe("subscribe", () => {
       error: "Signup could not be completed. Please try again.",
       message: "",
     });
-    expect(logged).toHaveBeenCalledWith(
-      "Newsletter signup failed: Resend request errored",
-      offline
-    );
+    expect(logged.mock.calls).toEqual([
+      ["Newsletter signup failed: Resend request errored"],
+    ]);
   });
 
   test("answers scripts with JSON, whatever they accept", async () => {
