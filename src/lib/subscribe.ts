@@ -5,6 +5,12 @@ export interface RateLimiter {
 
 interface NewsletterEnvironment {
   audienceId?: string;
+  codes?: {
+    getByName: (name: string) => {
+      consume: (digest: ArrayBuffer) => Promise<boolean>;
+      issue: (digest: ArrayBuffer) => Promise<boolean>;
+    };
+  };
   /** Absent in development and tests, where signups aren't limited. */
   limiter?: RateLimiter;
   token?: string;
@@ -19,12 +25,22 @@ export const HONEYPOT_FIELD = "website";
 // `#newsletter-<outcome>` instead, where newsletter-inline.astro shows the
 // matching message.
 export const outcomes = {
+  confirm: {
+    error: "",
+    message: "Check your email for an 8-digit code. It expires in 15 minutes.",
+    status: 202,
+  },
   failed: {
-    error: "Signup could not be completed. Please try again.",
+    error: "Signup failed. Please request a new code in a minute.",
     message: "",
     status: 502,
   },
   invalid: { error: "Invalid email address", message: "", status: 400 },
+  invalidCode: {
+    error: "That code is incorrect or expired. Try again or request a new one.",
+    message: "",
+    status: 400,
+  },
   limited: {
     error: "Too many attempts. Please try again in a minute.",
     message: "",
@@ -110,6 +126,76 @@ const readForm = async (request: Request) => {
   }).formData();
 };
 
+const codePattern = /^\d{8}$/u;
+const emailPattern = /^[^\s@,;<>:"\\]+@[-a-z\d.]+\.[a-z\d-]+$/iu;
+
+// Discard the incomplete range at the end of uint32 so all codes are equally likely.
+const newCode = () => {
+  const range = 100_000_000;
+  const random = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(random);
+  } while (random[0] >= Math.floor(2 ** 32 / range) * range);
+  return String(random[0] % range).padStart(8, "0");
+};
+
+const digest = (value: string) =>
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+
+const submit = async (
+  email: string,
+  code: string,
+  { audienceId, codes, token }: NewsletterEnvironment,
+  send: typeof fetch
+): Promise<Outcome> => {
+  if (!(token && audienceId && codes)) {
+    console.error(
+      "Newsletter signup unavailable: missing Worker configuration"
+    );
+    return "unavailable";
+  }
+  // Keep the address and code out of storage, URL parameters and logs.
+  const recipient = JSON.stringify([audienceId, email]);
+  const key = await digest(recipient);
+  const mailbox = codes.getByName(new Uint8Array(key).toHex());
+  const value = code || newCode();
+  const proof = await digest(`${recipient}:${value}`);
+  if (code) {
+    if (!(await mailbox.consume(proof))) {
+      return "invalidCode";
+    }
+  } else if (!(await mailbox.issue(proof))) {
+    // A repeat request gets the same response without sending another email.
+    return "confirm";
+  }
+
+  const payload = code
+    ? { email, segments: [{ id: audienceId }], unsubscribed: false }
+    : {
+        from: "Hayden Bleasel <hayden@newsletter.haydenbleasel.com>",
+        subject: "Confirm your newsletter signup",
+        text: `Enter this code on haydenbleasel.com to join my mailing list:\n\n${value}\n\nIt expires in 15 minutes. If you didn't request it, you can ignore this email.\n\nHayden`,
+        to: [email],
+      };
+  const resource = code ? "contacts" : "emails";
+  const response = await send(`https://api.resend.com/${resource}`, {
+    body: JSON.stringify(payload),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    method: "POST",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    console.error(
+      `Newsletter signup failed: Resend responded ${response.status}`
+    );
+    return "failed";
+  }
+  return code ? "subscribed" : "confirm";
+};
+
 export const subscribe = async (
   request: Request,
   environment: NewsletterEnvironment,
@@ -121,60 +207,41 @@ export const subscribe = async (
     return respond(request, "limited");
   }
 
-  let email: FormDataEntryValue | null;
-  let honeypot: FormDataEntryValue | null;
+  let data: FormData | null;
   try {
-    const data = await readForm(request);
-    if (!data) {
-      return respond(request, "tooLarge");
-    }
-    email = data.get("email");
-    honeypot = data.get(HONEYPOT_FIELD);
+    data = await readForm(request);
   } catch {
     return respond(request, "invalid");
   }
-  // Tell a bot it worked, so it has no reason to adapt, and add nobody.
-  if (honeypot) {
-    return respond(request, "subscribed");
+  if (!data) {
+    return respond(request, "tooLarge");
   }
+  // Tell a bot it worked, so it has no reason to adapt, and add nobody.
+  if (data.get(HONEYPOT_FIELD)) {
+    return respond(request, "confirm");
+  }
+  const email = data.get("email");
   if (
     typeof email !== "string" ||
     email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email.trim())
+    !emailPattern.test(email.trim())
   ) {
     return respond(request, "invalid");
   }
-  // Failures are logged (the Worker has observability on) because a native
-  // post's 303 hides them from status-code metrics.
-  if (!environment.token || !environment.audienceId) {
-    console.error(
-      "Newsletter signup unavailable: RESEND_TOKEN or RESEND_AUDIENCE_ID is not set"
-    );
-    return respond(request, "unavailable");
+  const code = data.get("code") ?? "";
+  if (typeof code !== "string" || (code && !codePattern.test(code))) {
+    return respond(request, "invalidCode");
   }
   try {
-    const response = await send("https://api.resend.com/contacts", {
-      body: JSON.stringify({
-        email: email.trim(),
-        segments: [{ id: environment.audienceId }],
-        unsubscribed: false,
-      }),
-      headers: {
-        Authorization: `Bearer ${environment.token}`,
-        "Content-Type": "application/json",
-      },
-      method: "POST",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) {
-      console.error(
-        `Newsletter signup failed: Resend responded ${response.status}`
-      );
-      return respond(request, "failed");
-    }
-    return respond(request, "subscribed");
+    const outcome = await submit(
+      email.trim().toLowerCase(),
+      code,
+      environment,
+      send
+    );
+    return respond(request, outcome);
   } catch {
-    console.error("Newsletter signup failed: Resend request errored");
+    console.error("Newsletter signup failed: request errored");
     return respond(request, "failed");
   }
 };

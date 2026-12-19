@@ -1,10 +1,19 @@
 // Base Worker config. @astrojs/cloudflare merges it into the config it writes
-// to dist/server/wrangler.json at build time (adding `main` and the assets
+// to dist/server/wrangler.json at build time (bundling `main` and adding the assets
 // directory), and `wrangler deploy` follows the redirect the build leaves in
 // .wrangler/deploy/config.json. Deployed from CI (.github/workflows/deploy.yml).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "haydenbleasel-web",
+  "main": "src/worker.ts",
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEWSLETTER_CODES", "class_name": "NewsletterCodes" },
+    ],
+  },
+  "exports": {
+    "NewsletterCodes": { "type": "durable-object", "storage": "sqlite" },
+  },
   "compatibility_date": "2026-09-03",
   // A Workers Custom Domain: Cloudflare manages its DNS record and certificate.
   // www redirects here via a zone Redirect Rule.

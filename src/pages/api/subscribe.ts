@@ -9,6 +9,7 @@ export const prerender = false;
 export const POST: APIRoute = ({ request }) =>
   subscribe(request, {
     audienceId: RESEND_AUDIENCE_ID,
+    codes: env.NEWSLETTER_CODES,
     limiter: env.SUBSCRIBE_LIMITER,
     token: RESEND_TOKEN,
   });

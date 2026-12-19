@@ -10,12 +10,31 @@ export const initNewsletter = () => {
     'button[type="submit"]'
   );
   const input = form?.querySelector<HTMLInputElement>('input[type="email"]');
+  const code = form?.querySelector<HTMLInputElement>('input[name="code"]');
+  const restart = control?.querySelector<HTMLAnchorElement>(
+    "[data-newsletter-restart]"
+  );
   const label = button?.querySelector<HTMLElement>(
     "[data-newsletter-button-label]"
   );
-  if (!(control && form && status && button && input && label)) {
+  if (
+    !(control && form && status && button && input && label && code && restart)
+  ) {
     return;
   }
+
+  const setConfirming = (confirming: boolean) => {
+    control.toggleAttribute("data-confirming", confirming);
+    code.disabled = !confirming;
+    code.required = confirming;
+    button.title = confirming ? "Confirm" : "Subscribe";
+    label.textContent = button.title;
+  };
+
+  setConfirming(
+    location.hash === "#newsletter-confirm" ||
+      location.hash === "#newsletter-invalidCode"
+  );
 
   // A native submit (see subscribe.ts) lands back here at #newsletter-<outcome>.
   // Its notice stays up for this visit (replaceState doesn't change :target),
@@ -30,6 +49,18 @@ export const initNewsletter = () => {
       `${location.pathname}${location.search}`
     );
   }
+
+  restart.addEventListener("click", (event) => {
+    event.preventDefault();
+    for (const notice of notices) {
+      notice.hidden = true;
+    }
+    control.dataset.newsletterState = "idle";
+    status.classList.add("hidden");
+    setConfirming(false);
+    code.value = "";
+    input.focus();
+  });
 
   let keyboardInput = false;
   form.addEventListener("keydown", () => {
@@ -55,7 +86,7 @@ export const initNewsletter = () => {
     control.dataset.newsletterState = "pending";
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
-    label.textContent = "Joining…";
+    label.textContent = code.required ? "Confirming…" : "Sending…";
     status.classList.add("hidden");
     // The notice from an earlier native submit (see subscribe.ts) is stale now.
     for (const notice of notices) {
@@ -72,8 +103,22 @@ export const initNewsletter = () => {
         message?: string;
       };
       if (!response.ok || result.error || !result.message) {
+        // A confirmed code has already been consumed if contact creation fails.
+        if (response.status === 502) {
+          setConfirming(false);
+          code.value = "";
+        }
         showError(result.error || "Something went wrong. Please try again.");
+      } else if (response.status === 202) {
+        setConfirming(true);
+        control.dataset.newsletterState = "confirm";
+        status.dataset.kind = "prompt";
+        status.textContent = result.message;
+        status.classList.remove("hidden");
+        code.focus();
       } else {
+        setConfirming(false);
+        code.value = "";
         status.dataset.kind = "success";
         status.textContent = result.message;
         status.classList.remove("hidden");
@@ -89,7 +134,7 @@ export const initNewsletter = () => {
       button.removeAttribute("aria-busy");
       if (control.dataset.newsletterState !== "success") {
         button.disabled = false;
-        label.textContent = "Subscribe";
+        label.textContent = button.title;
       }
     }
   });

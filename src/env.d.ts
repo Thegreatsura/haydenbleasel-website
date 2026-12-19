@@ -1,11 +1,16 @@
-// The Worker's bindings. SUBSCRIBE_LIMITER is declared in wrangler.jsonc and
-// matches RateLimiter in src/lib/subscribe.ts; @astrojs/cloudflare adds ASSETS,
-// the prerendered site.
+// Scope the Workers types to these bindings so the site's browser scripts
+// keep the DOM types. Astro adds ASSETS to the bindings in wrangler.jsonc.
 declare module "cloudflare:workers" {
+  export const DurableObject: typeof import("@cloudflare/workers-types").CloudflareWorkersModule.DurableObject;
   export const env: {
     ASSETS: { fetch: (input: URL | string) => Promise<Response> };
-    SUBSCRIBE_LIMITER?: {
-      limit: (options: { key: string }) => Promise<{ success: boolean }>;
-    };
+    NEWSLETTER_CODES: import("@cloudflare/workers-types").DurableObjectNamespace<
+      import("./worker").NewsletterCodes
+    >;
+    SUBSCRIBE_LIMITER: import("@cloudflare/workers-types").RateLimit;
   };
+}
+
+interface SubtleCrypto {
+  timingSafeEqual: (left: ArrayBuffer, right: ArrayBuffer) => boolean;
 }

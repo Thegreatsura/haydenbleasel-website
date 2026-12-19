@@ -637,6 +637,39 @@
   color: var(--muted);
 }
 
+.newsletter-code,
+.newsletter-restart {
+  display: none;
+}
+
+/* Native posts use :target. The enhanced form keeps the same step in place. */
+.newsletter-control[data-confirming] .newsletter-form,
+:is(#newsletter-confirm, #newsletter-invalidCode):target:not([hidden])
+  ~ .newsletter-form {
+  flex-wrap: wrap;
+  row-gap: 0;
+
+  & input[type="email"] {
+    flex-basis: 100%;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  & .newsletter-code {
+    display: block;
+  }
+}
+
+.newsletter-control[data-confirming]:not([data-newsletter-state="pending"])
+  .newsletter-restart,
+:is(#newsletter-confirm, #newsletter-invalidCode):target:not([hidden])
+  ~ .newsletter-restart {
+  display: block;
+  grid-area: 3 / 1;
+  justify-self: start;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
 .newsletter-input:focus {
   outline: none;
 }
@@ -786,10 +819,16 @@
   align-self: center;
 }
 
+.newsletter-status[data-kind="prompt"],
+.newsletter-notice[data-kind="prompt"],
 .newsletter-status[data-kind="error"],
 .newsletter-notice[data-kind="error"] {
   grid-area: 2 / 1;
   padding-top: 0.75rem;
+}
+
+.newsletter-status[data-kind="error"],
+.newsletter-notice[data-kind="error"] {
   color: #dc2626;
 }
 

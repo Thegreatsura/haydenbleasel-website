@@ -12,18 +12,21 @@ import { HONEYPOT_FIELD, outcomes } from "@/lib/subscribe";
   <p>To stay up to date with what I’m building, join my mailing list.</p>
 
   <div class="newsletter-control" data-newsletter-state="idle">
-    {Object.entries(outcomes).map(([outcome, { error, message }]) => (
-      <p
-        class="newsletter-notice"
-        data-kind={error ? "error" : "success"}
-        data-newsletter-notice
-        id={`newsletter-${outcome}`}
-        role="status"
-        tabindex="-1"
-      >
-        {error || message}
-      </p>
-    ))}
+    {Object.entries(outcomes).map(([outcome, { error, message }]) => {
+      const kind = error ? "error" : "success";
+      return (
+        <p
+          class="newsletter-notice"
+          data-kind={outcome === "confirm" ? "prompt" : kind}
+          data-newsletter-notice
+          id={`newsletter-${outcome}`}
+          role="status"
+          tabindex="-1"
+        >
+          {error || message}
+        </p>
+      );
+    })}
     <form
       action="/api/subscribe"
       class="newsletter-form"
@@ -53,6 +56,20 @@ import { HONEYPOT_FIELD, outcomes } from "@/lib/subscribe";
         placeholder="Your email address"
         required
         type="email"
+      />
+      <label class="sr-only" for="newsletter-code">
+        8-digit confirmation code
+      </label>
+      <input
+        autocomplete="one-time-code"
+        class="newsletter-input newsletter-code"
+        id="newsletter-code"
+        inputmode="numeric"
+        maxlength="8"
+        name="code"
+        pattern="[0-9]{8}"
+        placeholder="8-digit code"
+        type="text"
       />
       <button class="newsletter-button" title="Subscribe" type="submit">
         <span class="sr-only" data-newsletter-button-label>
@@ -101,6 +118,10 @@ import { HONEYPOT_FIELD, outcomes } from "@/lib/subscribe";
       data-newsletter-status
       role="status"
     ></p>
+    {/* A full navigation clears any partial code without JavaScript. */}
+    <a class="text-link newsletter-restart" href="/" data-newsletter-restart>
+      Start over
+    </a>
   </div>
 </section>
 

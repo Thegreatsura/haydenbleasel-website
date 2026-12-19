@@ -37,11 +37,11 @@ Patch notes live in `.changeset/`, one Markdown file per fix with `"website": pa
 
 ## Environment variables
 
-The newsletter signup needs Resend credentials. Locally, put them in `.dev.vars` or `.env` (both are gitignored). Without them, the signup endpoint returns a 503, or redirects a form posted without JavaScript back to the form with an error.
+The newsletter signup needs Resend credentials. Locally, put them in `.dev.vars` or `.env` (both are gitignored). Without them, the signup endpoint returns a 503, or redirects a form posted without JavaScript back to the form with an error. Local requests with real credentials send real email. The test suite uses stand-ins.
 
 | Variable | Purpose |
 | --- | --- |
-| `RESEND_TOKEN` | Resend API key |
+| `RESEND_TOKEN` | Resend API key with permission to send from `newsletter.haydenbleasel.com` and create contacts |
 | `RESEND_AUDIENCE_ID` | The Resend audience new subscribers join |
 | `SITE_ORIGIN` | Optional. Overrides the canonical origin, which defaults to `https://haydenbleasel.com` in builds and `http://localhost:3010` in dev |
 | `INSTAGRAM_TOKEN` | Optional. An access token for the Instagram account whose reels `/reels` shows |
@@ -119,6 +119,16 @@ The site deploys to Cloudflare Workers as `haydenbleasel-web` and is served on h
 The deploy workflow also runs every hour and deploys when an event in `appearances.ts` started or ended in the past two hours. `/speaking` is prerendered, so this is what drops an ended event, or marks one as happening now, for visitors without JavaScript. The page's script does the same in the browser.
 
 Manual deployments also require the `main` branch. The deploy job skips other branches and tags.
+
+### Newsletter confirmation
+
+`src/worker.ts` exports Astro's request handler and the `NewsletterCodes` Durable Object. Wrangler provisions the SQLite-backed `NEWSLETTER_CODES` binding declared in `wrangler.jsonc` on deployment. It needs no separate database setup.
+
+The first POST to `/api/subscribe` sends an 8-digit code from `hayden@newsletter.haydenbleasel.com`. A second POST with the address and code confirms the signup. Only that step can add a Resend contact. The native form uses the same endpoint and shows the code input after the redirect.
+
+Each address and segment pair gets its own object, named by a digest. It stores a digest of the latest code, an expiry, an attempt count and send times. Codes expire after 15 minutes, a successful confirmation or five incorrect guesses. Resends replace the previous code and are limited to one per minute and three per rolling hour. An alarm clears the state an hour after the last send. If contact creation fails after a code is consumed, start over and request a fresh code.
+
+### Deployment credentials
 
 CI passes the Instagram token only to `bun run build`. A separate `bun run wrangler deploy` step receives the Cloudflare credentials and ships the existing build using the generated `.wrangler/deploy/config.json`.
 

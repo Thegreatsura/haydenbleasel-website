@@ -8,7 +8,8 @@ import {
   test,
 } from "bun:test";
 
-import { HONEYPOT_FIELD, subscribe } from "../src/lib/subscribe";
+import { HONEYPOT_FIELD, outcomes, subscribe } from "../src/lib/subscribe";
+import { bindings } from "./support/preload";
 
 // Failures are logged for the Worker's logs; keep them out of the test output.
 let logged: ReturnType<typeof spyOn<Console, "error">>;
@@ -19,11 +20,22 @@ afterEach(() => {
   logged.mockRestore();
 });
 
-const environment = { audienceId: "test-audience-id", token: "test-token" };
-const buildRequest = (email?: string, headers: HeadersInit = {}) => {
+const environment = {
+  audienceId: "test-audience-id",
+  token: "test-token",
+  codes: bindings.NEWSLETTER_CODES,
+};
+const buildRequest = (
+  email?: string,
+  headers: HeadersInit = {},
+  code?: string
+) => {
   const formData = new FormData();
   if (email !== undefined) {
     formData.set("email", email);
+  }
+  if (code !== undefined) {
+    formData.set("code", code);
   }
   return new Request("http://localhost/api/subscribe", {
     body: formData,
@@ -110,7 +122,7 @@ describe("subscribe", () => {
       environment,
       send as unknown as typeof fetch
     );
-    expect(accepted.status).toBe(200);
+    expect(accepted.status).toBe(202);
     const empty = new Request(request.url, { method: "POST" });
     const rejected = await subscribe(
       empty,
@@ -124,7 +136,13 @@ describe("subscribe", () => {
   test("rejects missing and malformed email before contacting Resend", async () => {
     const send = mock(() => Promise.resolve(Response.json({ id: "123" })));
     await Promise.all(
-      [undefined, "invalid", "a".repeat(255)].map(async (email) => {
+      [
+        undefined,
+        "invalid",
+        "a".repeat(255),
+        "name<other@example.com>",
+        "one,two@example.com",
+      ].map(async (email) => {
         const response = await subscribe(
           buildRequest(email),
           environment,
@@ -169,10 +187,10 @@ describe("subscribe", () => {
       send as unknown as typeof fetch
     );
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(202);
     expect(await response.json()).toEqual({
       error: "",
-      message: "Subscribed!",
+      message: outcomes.confirm.message,
     });
     expect(send).not.toHaveBeenCalled();
   });
@@ -198,7 +216,7 @@ describe("subscribe", () => {
     expect(send).not.toHaveBeenCalled();
 
     const allowed = await attempt({ "CF-Connecting-IP": "203.0.113.8" });
-    expect(allowed.status).toBe(200);
+    expect(allowed.status).toBe(202);
     // Requests without the header (local development) share one bucket.
     await attempt({});
     expect(limit.mock.calls.map(([options]) => options.key)).toEqual([
@@ -208,11 +226,19 @@ describe("subscribe", () => {
     ]);
   });
 
-  test("subscribes a trimmed email to the configured segment", async () => {
+  test("subscribes a trimmed email to the configured segment only after verification", async () => {
     const send = mock(() => Promise.resolve(Response.json({ id: "456" })));
     const response = await subscribe(
-      buildRequest(" test@example.com "),
-      environment,
+      buildRequest(" test@example.com ", {}, "12345678"),
+      {
+        ...environment,
+        codes: {
+          getByName: () => ({
+            ...environment.codes.getByName("test"),
+            consume: () => Promise.resolve(true),
+          }),
+        },
+      },
       send as unknown as typeof fetch
     );
     expect(response.status).toBe(200);
@@ -247,7 +273,7 @@ describe("subscribe", () => {
     expect(response.status).toBe(503);
     expect(send).not.toHaveBeenCalled();
     expect(logged).toHaveBeenCalledWith(
-      expect.stringContaining("RESEND_TOKEN or RESEND_AUDIENCE_ID")
+      expect.stringContaining("missing Worker configuration")
     );
   });
 
@@ -264,7 +290,7 @@ describe("subscribe", () => {
     );
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
-      error: "Signup could not be completed. Please try again.",
+      error: "Signup failed. Please request a new code in a minute.",
       message: "",
     });
     expect(logged.mock.calls).toEqual([
@@ -282,11 +308,11 @@ describe("subscribe", () => {
     );
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({
-      error: "Signup could not be completed. Please try again.",
+      error: "Signup failed. Please request a new code in a minute.",
       message: "",
     });
     expect(logged.mock.calls).toEqual([
-      ["Newsletter signup failed: Resend request errored"],
+      ["Newsletter signup failed: request errored"],
     ]);
   });
 
@@ -315,7 +341,7 @@ describe("subscribe", () => {
   test("sends a native form post back to the form with its outcome", async () => {
     const send = mock(() => Promise.resolve(Response.json({ id: "789" })));
     const cases = [
-      [buildRequest("test@example.com", NAVIGATION), environment, "subscribed"],
+      [buildRequest("test@example.com", NAVIGATION), environment, "confirm"],
       [buildRequest("invalid", NAVIGATION), environment, "invalid"],
       [buildRequest("test@example.com", NAVIGATION), {}, "unavailable"],
     ] as const;

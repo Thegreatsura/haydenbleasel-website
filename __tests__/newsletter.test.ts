@@ -24,11 +24,13 @@ const markup = `
       .join("")}
     <form action="/api/subscribe" data-newsletter method="POST">
       <input name="email" type="email" />
+      <input name="code" type="text" />
       <button title="Subscribe" type="submit">
         <span data-newsletter-button-label>Subscribe</span>
       </button>
     </form>
     <p class="hidden" data-newsletter-status role="status"></p>
+    <a href="/" data-newsletter-restart>Start over</a>
   </div>
 `;
 
@@ -75,7 +77,7 @@ describe("newsletter form", () => {
     expect(control.dataset.newsletterState).toBe("pending");
     expect(button.disabled).toBe(true);
     expect(button.getAttribute("aria-busy")).toBe("true");
-    expect(label.textContent).toBe("Joining…");
+    expect(label.textContent).toBe("Sending…");
     expect(status.classList.contains("hidden")).toBe(true);
     const [url, init] = fetch.mock.calls[0] as unknown as [
       string,
@@ -98,6 +100,80 @@ describe("newsletter form", () => {
     expect(button.hasAttribute("aria-busy")).toBe(false);
     expect(input.disabled).toBe(true);
     expect(form.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("requests the code, retries mistakes and confirms without losing the email", async () => {
+    const pending = {
+      ok: true,
+      status: 202,
+      json: () => Promise.resolve(outcomes.confirm),
+    };
+    const { control, fetch, label, status, submit } = setup(() =>
+      Promise.resolve(pending)
+    );
+    const code = query<HTMLInputElement>('[name="code"]');
+    expect(code.disabled).toBe(true);
+    submit();
+    await flush();
+    expect(control.dataset.newsletterState).toBe("confirm");
+    expect(status.textContent).toBe(outcomes.confirm.message);
+    expect(code.required).toBe(true);
+    expect(document.activeElement).toBe(code);
+    expect(label.textContent).toBe("Confirm");
+
+    code.value = "00123456";
+    fetch.mockImplementationOnce(() => reply(false, outcomes.invalidCode));
+    submit();
+    await flush();
+    expect(status.textContent).toBe(outcomes.invalidCode.error);
+    expect(code.disabled).toBe(false);
+    expect(label.textContent).toBe("Confirm");
+
+    code.value = "12345678";
+    fetch.mockImplementationOnce(() => reply(true, outcomes.subscribed));
+    submit();
+    await flush();
+    const [, init] = fetch.mock.calls[2] as unknown as [
+      string,
+      { body: FormData },
+    ];
+    expect(init.body.get("code")).toBe("12345678");
+    expect(code.disabled).toBe(true);
+    expect(init.body.get("email")).toBe("reader@example.com");
+    expect(control.dataset.newsletterState).toBe("success");
+    expect(code.value).toBe("");
+  });
+
+  test("can restart after a native confirmation prompt", () => {
+    history.replaceState(null, "", "/#newsletter-confirm");
+    const { input, label } = setup(() => reply(true, outcomes.confirm));
+    const code = query<HTMLInputElement>('[name="code"]');
+    expect(code.disabled).toBe(false);
+    code.value = "123";
+    query<HTMLAnchorElement>("[data-newsletter-restart]").click();
+    expect(code.disabled).toBe(true);
+    expect(code.value).toBe("");
+    expect(label.textContent).toBe("Subscribe");
+    expect(document.activeElement).toBe(input);
+  });
+
+  test("asks for a fresh code when saving the confirmed signup fails", async () => {
+    history.replaceState(null, "", "/#newsletter-confirm");
+    const { label, status, submit } = setup(() =>
+      Promise.resolve({
+        json: () => Promise.resolve(outcomes.failed),
+        ok: false,
+        status: outcomes.failed.status,
+      })
+    );
+    const code = query<HTMLInputElement>('[name="code"]');
+    code.value = "12345678";
+    submit();
+    await flush();
+    expect(code.disabled).toBe(true);
+    expect(code.value).toBe("");
+    expect(label.textContent).toBe("Subscribe");
+    expect(status.textContent).toBe(outcomes.failed.error);
   });
 
   test("shows the endpoint's error and lets the reader try again", async () => {

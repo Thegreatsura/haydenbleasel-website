@@ -24,24 +24,33 @@ describe("POST /api/subscribe", () => {
     expect(prerender).toBe(false);
   });
 
-  test("subscribes with the Worker's Resend credentials", async () => {
-    fetchSpy.mockResolvedValue(Response.json({ id: "contact" }));
+  test("only sends a confirmation email with the Worker's Resend credentials", async () => {
+    fetchSpy.mockResolvedValue(Response.json({ id: "email" }));
     const body = new FormData();
     body.set("email", "reader@example.com");
 
     const response = await post(body);
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(202);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("https://api.resend.com/contacts");
+    expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers).toMatchObject({
       Authorization: `Bearer ${environment.RESEND_TOKEN}`,
     });
     expect(JSON.parse(init.body as string)).toMatchObject({
-      email: "reader@example.com",
-      segments: [{ id: environment.RESEND_AUDIENCE_ID }],
+      to: ["reader@example.com"],
+      text: expect.stringMatching(/\b\d{8}\b/u),
     });
+  });
+
+  test("checks the Worker's mailbox binding before allowing a contact write", async () => {
+    const body = new FormData();
+    body.set("email", "reader@example.com");
+    body.set("code", "12345678");
+    const response = await post(body);
+    expect(response.status).toBe(400);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   test("limits signups with the Worker's rate limiter", async () => {
