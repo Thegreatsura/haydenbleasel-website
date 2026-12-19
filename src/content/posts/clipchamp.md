@@ -2,7 +2,7 @@
 title: Redesigning Clipchamp in sprints
 description: What working on Clipchamp's growth team taught me about weekly design sprints, and where they stop working.
 date: 2022-03-18
-updated: 2026-10-30
+updated: 2026-12-18
 ---
 
 By the time we got to the video editor at [Clipchamp](https://clipchamp.com/), we'd already redesigned most of the product around it. In 2019, I worked as a product designer on Clipchamp's growth team through my agency, [Jellypepper](/writing/jellypepper). Most of our projects at Jellypepper started with a look at the whole product. With Clipchamp, we picked one problem a week.
