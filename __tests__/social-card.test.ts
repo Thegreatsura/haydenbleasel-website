@@ -5,7 +5,7 @@ import { socialCard } from "../src/lib/social-card";
 interface CardNode {
   children?: CardNode[];
   src?: string;
-  style?: { fontSize?: number };
+  style?: { fontFamily?: string; fontSize?: number };
   text?: string;
   type: string;
 }
@@ -27,6 +27,11 @@ const titleSize = (title: string) =>
   )?.style?.fontSize;
 
 describe("social card", () => {
+  test("uses the Inter family loaded by the image route", () => {
+    const [root] = card({ description: "Description", title: "Title" });
+    expect(root?.style?.fontFamily).toBe("Inter");
+  });
+
   test("shows the name, title, description and domain", () => {
     expect(texts(card({ description: "Description", title: "Title" }))).toEqual(
       ["Hayden Bleasel", "Title", "Description", "haydenbleasel.com"]

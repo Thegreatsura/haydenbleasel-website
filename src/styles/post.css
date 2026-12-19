@@ -5,7 +5,7 @@
 .post-title {
   color: var(--heading);
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.75;
   text-wrap: pretty;
 }
@@ -31,7 +31,7 @@
 .post-body :is(h2, h3, h4, h5, h6) {
   margin-top: 3.5rem;
   color: var(--heading);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-size: 1rem;
   line-height: 1.75;
   text-wrap: pretty;
@@ -55,11 +55,12 @@
 
 .post-body strong {
   color: var(--heading);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .post-body code {
   font-size: 0.875em;
+  letter-spacing: normal;
 }
 
 .post-body pre {
@@ -139,7 +140,7 @@
 
 .post-body th {
   color: var(--heading);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .post-body img {
@@ -181,7 +182,7 @@
 .post-more-title {
   color: var(--heading);
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-wrap: balance;
 }
 

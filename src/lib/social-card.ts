@@ -31,13 +31,13 @@ export const socialCard = (page: SocialCard, portrait: string) =>
         children: [
           container({
             children: [
-              text("Hayden Bleasel", { fontSize: 24, fontWeight: 500 }),
+              text("Hayden Bleasel", { fontSize: 24, fontWeight: 560 }),
               container({
                 children: [
                   text(page.title, {
                     fontSize: titleSize(page.title),
-                    fontWeight: 500,
-                    letterSpacing: "-0.035em",
+                    fontWeight: 560,
+                    letterSpacing: "-0.06em",
                     lineHeight: 1.12,
                     textWrap: "balance",
                   }),
@@ -136,7 +136,8 @@ export const socialCard = (page: SocialCard, portrait: string) =>
       backgroundColor: "#fafafa",
       color: ink,
       display: "flex",
-      fontFamily: "Soehne",
+      fontFamily: "Inter",
+      letterSpacing: "-0.03em",
       height: "100%",
       padding: 72,
       position: "relative",

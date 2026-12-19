@@ -1,5 +1,7 @@
 ---
 import "@/styles/globals.css";
+import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+
 import { serializeJsonLd } from "@/lib/json-ld";
 import { pagePath } from "@/lib/page-path";
 import { homeDescription, homeTitle } from "@/lib/pages";
@@ -163,18 +165,10 @@ const jsonLd = jsonLdProp ?? {
       type="application/rss+xml"
     />
 
-    {/* Fonts are otherwise discovered late, after the CSS parses. */}
     <link
       as="font"
       crossorigin
-      href="/fonts/soehne-buch.woff2"
-      rel="preload"
-      type="font/woff2"
-    />
-    <link
-      as="font"
-      crossorigin
-      href="/fonts/soehne-kraftig.woff2"
+      href={interUrl}
       rel="preload"
       type="font/woff2"
     />

@@ -18,11 +18,11 @@ describe("social images", () => {
     expect(socialImage("/writing/streamdown")).toEqual({
       alt: undefined,
       height: 630,
-      path: "/og/writing/streamdown.png?v=4",
+      path: "/og/writing/streamdown.png?v=5",
       type: "image/png",
       width: 1200,
     });
-    expect(socialImagePath("/press")).toBe("/og/press.png?v=4");
+    expect(socialImagePath("/press")).toBe("/og/press.png?v=5");
   });
 
   test("slugs drop leading and trailing slashes, and the root is home", () => {

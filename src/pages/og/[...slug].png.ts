@@ -11,6 +11,9 @@ import { socialImageSlug } from "@/lib/social-image";
 
 export const prerender = true;
 
+const interFont =
+  "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
+
 // Build every card from the same metadata as its page. New posts are picked
 // up automatically, without loading fonts or rendering images at request time.
 export const getStaticPaths: GetStaticPaths = async () => {
@@ -39,19 +42,15 @@ export const GET: APIRoute<SocialCard> = async ({ props }) => {
     return new Response("Not found", { status: 404 });
   }
 
-  const [buch, kraftig, portrait] = await Promise.all([
-    readFile("public/fonts/soehne-buch.woff2"),
-    readFile("public/fonts/soehne-kraftig.woff2"),
+  const [inter, portrait] = await Promise.all([
+    readFile(new URL(import.meta.resolve(interFont))),
     readFile("src/assets/og-portrait.jpg"),
   ]);
 
   return new ImageResponse(
     socialCard(props, `data:image/jpeg;base64,${portrait.toString("base64")}`),
     {
-      fonts: [
-        { data: buch, name: "Soehne", weight: 400 },
-        { data: kraftig, name: "Soehne", weight: 500 },
-      ],
+      fonts: [{ data: inter, name: "Inter" }],
       height: 630,
       width: 1200,
     }

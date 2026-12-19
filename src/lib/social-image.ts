@@ -1,5 +1,5 @@
 // Bump when the card design or copy changes so previews request fresh images.
-const version = "4";
+const version = "5";
 
 export const portraitImage = {
   alt: "Portrait of Hayden Bleasel",

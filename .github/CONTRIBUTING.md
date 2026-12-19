@@ -101,7 +101,8 @@ The page is prerendered, so a new reel appears the next time the site deploys. W
 
 - Code style is enforced by [Ultracite](https://github.com/haydenbleasel/ultracite) (Oxlint and Oxfmt) with its `core` and `astro` presets.
 - Pages build as flat HTML files (`build.format: "file"`) and URLs have no trailing slash. `public/_redirects` canonicalizes `.html` and trailing-slash URLs before requests reach the Worker.
-- `public/_headers` sets the security headers and the long-lived font cache for static assets. HSTS and `X-Content-Type-Options` are set on the Cloudflare zone, so they also cover responses the Worker generates.
+- The site and social cards share the Latin variable WOFF2 from `@fontsource-variable/inter`. Vite fingerprints the browser file, and the layout preloads it. When upgrading Inter, keep `public/fonts/inter-license.txt` in sync with the package license.
+- Astro's Cloudflare adapter adds immutable caching for fingerprinted assets under `/_astro/`. `public/_headers` sets the security headers for static assets. HSTS and `X-Content-Type-Options` are set on the Cloudflare zone, so they also cover responses the Worker generates.
 - `public/_headers` also sets the Content-Security-Policy. A new third-party script, image host or request target has to be added to it, or browsers block it.
 - Every post is also built as Markdown at `<post URL>.md` and indexed in `/llms.txt`, for agents and answer engines. Both are generated from the posts collection.
 - Structured data for projects comes from `projectSchema` in `src/lib/projects.ts`. `vercelProjects` in that file mirrors the "Created" list under Vercel on the About page, so change them together.
