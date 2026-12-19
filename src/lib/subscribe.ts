@@ -31,6 +31,7 @@ export const outcomes = {
     status: 429,
   },
   subscribed: { error: "", message: "Subscribed!", status: 200 },
+  tooLarge: { error: "Signup form is too large.", message: "", status: 413 },
   unavailable: {
     error: "Signup is temporarily unavailable. Please try again later.",
     message: "",
@@ -82,15 +83,51 @@ const respond = (request: Request, outcome: Outcome) => {
   });
 };
 
+const MAX_FORM_BYTES = 8 * 1024;
+
+// Content-Length can be absent. Bound the bytes we actually consume before
+// handing either native URL-encoded posts or multipart submissions to formData.
+const readForm = async (request: Request) => {
+  if (Number(request.headers.get("Content-Length")) > MAX_FORM_BYTES) {
+    return null;
+  }
+  if (!request.body) {
+    return new FormData();
+  }
+
+  const bytes = new Uint8Array(MAX_FORM_BYTES);
+  let size = 0;
+  for await (const chunk of request.body) {
+    if (size + chunk.byteLength > MAX_FORM_BYTES) {
+      return null;
+    }
+    bytes.set(chunk, size);
+    size += chunk.byteLength;
+  }
+
+  return await new Response(bytes.subarray(0, size), {
+    headers: { "Content-Type": request.headers.get("Content-Type") ?? "" },
+  }).formData();
+};
+
 export const subscribe = async (
   request: Request,
   environment: NewsletterEnvironment,
   send: typeof fetch = fetch
 ) => {
+  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const allowed = await environment.limiter?.limit({ key: address });
+  if (allowed?.success === false) {
+    return respond(request, "limited");
+  }
+
   let email: FormDataEntryValue | null;
   let honeypot: FormDataEntryValue | null;
   try {
-    const data = await request.formData();
+    const data = await readForm(request);
+    if (!data) {
+      return respond(request, "tooLarge");
+    }
     email = data.get("email");
     honeypot = data.get(HONEYPOT_FIELD);
   } catch {
@@ -99,12 +136,6 @@ export const subscribe = async (
   // Tell a bot it worked, so it has no reason to adapt, and add nobody.
   if (honeypot) {
     return respond(request, "subscribed");
-  }
-  // Counted per visitor address, before validation, so guessing is limited too.
-  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const allowed = await environment.limiter?.limit({ key: address });
-  if (allowed?.success === false) {
-    return respond(request, "limited");
   }
   if (
     typeof email !== "string" ||

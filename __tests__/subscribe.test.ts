@@ -39,6 +39,88 @@ const NAVIGATION = {
 };
 
 describe("subscribe", () => {
+  test("rejects rate-limited and declared oversized forms without reading them", async () => {
+    const limit = mock(() => Promise.resolve({ success: false }));
+    const blocked = buildRequest("test@example.com");
+    const oversized = buildRequest("test@example.com", {
+      "Content-Length": "8193",
+    });
+    const send = mock(() => Promise.resolve(new Response()));
+    const limited = await subscribe(
+      blocked,
+      { ...environment, limiter: { limit } },
+      send as unknown as typeof fetch
+    );
+    expect(limited.status).toBe(429);
+    expect(blocked.bodyUsed).toBe(false);
+    const rejected = await subscribe(
+      oversized,
+      environment,
+      send as unknown as typeof fetch
+    );
+    expect(rejected.status).toBe(413);
+    expect(oversized.bodyUsed).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test.each([undefined, "20"])(
+    "stops an oversized stream with length %s",
+    async (length) => {
+      const send = mock(() => Promise.resolve(new Response()));
+      const cancel = mock(() => {});
+      const stream = new ReadableStream({
+        cancel,
+        start(controller) {
+          controller.enqueue(new Uint8Array(8192));
+          controller.enqueue(new Uint8Array(1));
+        },
+      });
+      const headers = new Headers({
+        "Content-Type": "application/x-www-form-urlencoded",
+      });
+      if (length) {
+        headers.set("Content-Length", length);
+      }
+      const request = new Request("https://example.com/api/subscribe", {
+        body: stream,
+        headers,
+        method: "POST",
+      });
+      const response = await subscribe(
+        request,
+        environment,
+        send as unknown as typeof fetch
+      );
+      expect(response.status).toBe(413);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(send).not.toHaveBeenCalled();
+    }
+  );
+
+  test("accepts a native form at the exact byte limit and rejects an empty post", async () => {
+    const send = mock(() => Promise.resolve(new Response()));
+    const body = "email=reader%40example.com&extra=".padEnd(8192, "a");
+    const request = new Request("https://example.com/api/subscribe", {
+      body,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      method: "POST",
+    });
+    const accepted = await subscribe(
+      request,
+      environment,
+      send as unknown as typeof fetch
+    );
+    expect(accepted.status).toBe(200);
+    const empty = new Request(request.url, { method: "POST" });
+    const rejected = await subscribe(
+      empty,
+      environment,
+      send as unknown as typeof fetch
+    );
+    expect(rejected.status).toBe(400);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   test("rejects missing and malformed email before contacting Resend", async () => {
     const send = mock(() => Promise.resolve(Response.json({ id: "123" })));
     await Promise.all(
