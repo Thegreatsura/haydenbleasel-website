@@ -2,6 +2,7 @@
 title: Conceptual integrity
 description: Fred Brooks called the architect the user's agent. Now that agents do the implementing, the architect's job is most of the job.
 date: 2026-11-29
+updated: 2026-12-18
 ---
 
 "The architect of a system, like the architect of a building, is the user's agent."

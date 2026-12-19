@@ -2,7 +2,7 @@
 title: Designing the Spaceship super fund
 description: What I learned leading product and design at a startup super fund, where the hardest thing to design was trust.
 date: 2019-09-17
-updated: 2026-10-30
+updated: 2026-12-18
 ---
 
 Spaceship's first members moved their super over the phone. In February and March 2017, while we built the beta member portal, we worked through the waitlist one person at a time, helping each of them roll their savings across.

@@ -2,6 +2,7 @@
 title: The story of Presumi
 description: How a resume I hacked to track itself turned into an 18-month side project, a pivot and an experiment with SEEK.
 date: 2017-08-17
+updated: 2026-12-18
 ---
 
 I've been applying for jobs since I was 15, and the worst part has never been the rejections. It's the silence. You send a resume off and hear nothing, so you never find out whether anyone even opened it.
