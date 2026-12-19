@@ -51,8 +51,10 @@ jobs:
   deploy:
     name: Deploy
     needs: schedule
-    # `schedule` is skipped on pushes and manual runs, which always deploy.
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.schedule.outputs.changed == 'true') }}
+    # Manual dispatch can select any branch or tag. Only main ships.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (github.event_name != 'schedule' || needs.schedule.outputs.changed == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # On the job, not the workflow, so an hourly check that doesn't deploy

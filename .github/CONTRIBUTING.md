@@ -33,6 +33,8 @@ Coverage is gated at 100% of lines and functions in every TypeScript file under 
 
 A pre-commit hook runs `check`, `test:coverage` and `types`. CI (`.github/workflows/ci.yml`) runs the same on every pull request, plus a build.
 
+Patch notes live in `.changeset/`, one Markdown file per fix with `"website": patch` in its frontmatter. Run `bunx --package @changesets/cli changeset status` to preview the version bump. The package stays private and deployment is independent of versioning.
+
 ## Environment variables
 
 The newsletter signup needs Resend credentials. Locally, put them in `.dev.vars` or `.env` (both are gitignored). Without them, the signup endpoint returns a 503, or redirects a form posted without JavaScript back to the form with an error.
@@ -115,6 +117,8 @@ The page is prerendered, so a new reel appears the next time the site deploys. W
 The site deploys to Cloudflare Workers as `haydenbleasel-web` and is served on haydenbleasel.com as a Workers Custom Domain (see `wrangler.jsonc`). Pushing to `main` runs the deploy workflow (`.github/workflows/deploy.yml`), which runs the checks, types and tests, then deploys.
 
 The deploy workflow also runs every hour and deploys when an event in `appearances.ts` started or ended in the past two hours. `/speaking` is prerendered, so this is what drops an ended event, or marks one as happening now, for visitors without JavaScript. The page's script does the same in the browser.
+
+Manual deployments also require the `main` branch. The deploy job skips other branches and tags.
 
 The deploy workflow needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, and `INSTAGRAM_TOKEN` to list reels on `/reels`. Meta's dashboard lists that token as never expiring, but if it's revoked, deploys fail until the secret is replaced. The Resend credentials are set on the Worker itself:
 
