@@ -33,8 +33,6 @@ Coverage is gated at 100% of lines and functions in every TypeScript file under 
 
 A pre-commit hook runs `check`, `test:coverage` and `types`. CI (`.github/workflows/ci.yml`) runs the same on every pull request, plus a build.
 
-Patch notes live in `.changeset/`, one Markdown file per fix with `"website": patch` in its frontmatter. Run `bunx --package @changesets/cli changeset status` to preview the version bump. The package stays private and deployment is independent of versioning.
-
 ## Environment variables
 
 The newsletter signup needs Resend credentials. Locally, put them in `.dev.vars` or `.env` (both are gitignored). Without them, the signup endpoint returns a 503, or redirects a form posted without JavaScript back to the form with an error. Local requests with real credentials send real email. The test suite uses stand-ins.
