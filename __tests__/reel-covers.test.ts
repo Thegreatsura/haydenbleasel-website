@@ -52,13 +52,20 @@ describe("reel covers", () => {
     expect(prerender).toBe(true);
   });
 
-  test("builds a cover for every reel that has one", async () => {
+  test("only builds covers for visible reels with thumbnails", async () => {
     fetchSpy.mockResolvedValueOnce(
       Response.json({ data: [{ id: "17841400000000001" }] })
     );
     fetchSpy.mockResolvedValueOnce(
       Response.json({
         data: [
+          {
+            // A reel excluded by HIDDEN_REELS must have no public JPEG.
+            id: "17978686703752347",
+            permalink: "https://www.instagram.com/reel/DAAmG-iSPER/",
+            thumbnail_url: COVER,
+            timestamp: "2026-03-04T18:10:00+0000",
+          },
           {
             id: "2",
             permalink: "https://www.instagram.com/reel/abc123/",

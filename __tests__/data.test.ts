@@ -5,7 +5,6 @@ import { identity, person, primaryPortrait, website } from "../src/lib/person";
 import { press } from "../src/lib/press";
 import { projectSchema, projects, vercelProjects } from "../src/lib/projects";
 import { portraitImage } from "../src/lib/social-image";
-import { categories, stack } from "../src/lib/stack";
 import { writing } from "../src/lib/writing";
 
 const ROOT = path.join(import.meta.dir, "..");
@@ -85,24 +84,6 @@ describe("writing", () => {
         `${item.date}T`
       );
       expect(item.date?.slice(0, 4)).toBe(String(item.year));
-    }
-  });
-});
-
-describe("stack", () => {
-  // `category` is a plain string, so a typo would silently drop a tool from
-  // every tab.
-  test("every tool is in a known category", () => {
-    const known: readonly string[] = categories;
-    for (const item of stack) {
-      expect(known).toContain(item.category);
-    }
-  });
-
-  test("names are unique and links are https", () => {
-    expect(duplicates(stack.map((item) => item.name))).toEqual([]);
-    for (const item of stack) {
-      expect(item.url.startsWith("https://")).toBe(true);
     }
   });
 });

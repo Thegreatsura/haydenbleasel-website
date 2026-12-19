@@ -16,6 +16,8 @@ import { projects, projectSchema } from "@/lib/projects";
 import { socialImage } from "@/lib/social-image";
 import { url } from "@/lib/url";
 
+import iconNotices from "../../public/icon-notices.txt?raw";
+
 interface Props {
   description?: string;
   jsonLd?: Record<string, unknown>;
@@ -216,6 +218,9 @@ const jsonLd = jsonLdProp ?? {
   </head>
   <body class="bg-background text-foreground min-h-dvh font-sans antialiased transition-colors duration-300">
     <slot />
+    <template id="icon-notices">
+      <pre>{iconNotices}</pre>
+    </template>
     {import.meta.env.PROD && (
       <script
         is:inline

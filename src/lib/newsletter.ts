@@ -103,8 +103,8 @@ export const initNewsletter = () => {
         message?: string;
       };
       if (!response.ok || result.error || !result.message) {
-        // A confirmed code has already been consumed if contact creation fails.
-        if (response.status === 502) {
+        // A valid code is spent even when signup stops at an existing opt-out.
+        if (response.status === 502 || response.status === 409) {
           setConfirming(false);
           code.value = "";
         }

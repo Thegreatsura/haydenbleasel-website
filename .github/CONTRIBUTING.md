@@ -1,6 +1,6 @@
 # Contributing to haydenbleasel.com
 
-This repo is the source for [haydenbleasel.com](https://haydenbleasel.com). It's an [Astro](https://astro.build) site running on [Cloudflare Workers](https://workers.cloudflare.com). Every page is prerendered at build time; the only server route is the newsletter signup.
+This repo is the source for [haydenbleasel.com](https://haydenbleasel.com). It's an [Astro](https://astro.build) site running on [Cloudflare Workers](https://workers.cloudflare.com). Pages are prerendered at build time. The Worker handles newsletter signups, redirects and missing pages.
 
 The root `README.md` is the GitHub profile README for [@haydenbleasel](https://github.com/haydenbleasel), so documentation for the site lives here instead.
 
@@ -39,8 +39,8 @@ The newsletter signup needs Resend credentials. Locally, put them in `.dev.vars`
 
 | Variable | Purpose |
 | --- | --- |
-| `RESEND_TOKEN` | Resend API key with permission to send from `newsletter.haydenbleasel.com` and create contacts |
-| `RESEND_AUDIENCE_ID` | The Resend audience new subscribers join |
+| `RESEND_TOKEN` | Resend API key with permission to send from `newsletter.haydenbleasel.com`, read and create contacts and add them to a segment |
+| `RESEND_AUDIENCE_ID` | The Resend segment new subscribers join |
 | `SITE_ORIGIN` | Optional. Overrides the canonical origin, which defaults to `https://haydenbleasel.com` in builds and `http://localhost:3010` in dev |
 | `INSTAGRAM_TOKEN` | Optional. An access token for the Instagram account whose reels `/reels` shows |
 
@@ -75,7 +75,6 @@ Most of the rest of the site comes from typed data in `src/lib/`:
 | File | What it drives |
 | --- | --- |
 | `projects.ts` | Projects on the homepage and the About page |
-| `stack.ts` | The stack on the About page |
 | `appearances.ts` | Talks, panels and judging on `/speaking`. Entries with an `event` are featured as upcoming until they end |
 | `press.ts` | `/press` |
 | `writing.ts` | Articles and courses published elsewhere, on `/writing` and in the RSS feed. Give each new entry the publication `date` shown on the article: the feed dates an entry without one to January 1 of its `year` |
@@ -84,6 +83,12 @@ Most of the rest of the site comes from typed data in `src/lib/`:
 | `redirects.ts` | Redirects for old URLs, applied in `src/middleware.ts`. Middleware only runs for paths that match a route, so `src/pages/[...path].ts` catches the rest and serves the 404 page when nothing redirects |
 
 The work history on the About page is written directly in `src/pages/about.astro`, and the social icons in the footer in `src/components/social-links.astro`.
+
+## Rights and notices
+
+Only submit work you have permission to publish in this public repository and on the site. Include the source and applicable license or permission for third-party material. Check that permission covers the files themselves, any edits or crops, social cards and feeds. Keep private agreements and personal information out of the repo.
+
+The repo has no general reuse license. Third-party terms apply to their respective materials. The layout embeds [the icon notices](../public/icon-notices.txt) in each page. Keep [software notices](../public/third-party-notices.txt) current with the packages shipped in browser assets and Worker bundles. Recheck the generated files and source maps when changing dependencies.
 
 ## Reels
 
@@ -94,6 +99,8 @@ Many covers have rounded corners already cut into them on black. The frames on t
 The page's HTML lists every reel, so they're all there without JavaScript. With it, `src/lib/paged-reels.ts` holds back all but the newest 30 and shows 30 more whenever the end of the grid comes within a screen's height of the window. The "Load more" button under the grid does the same, in case scrolling doesn't; it shares `.more-button` in `src/styles/globals.css` with "Show more" on the About page. To keep a reel off the page altogether, add its ID to `HIDDEN_REELS` in `src/lib/reels.ts`.
 
 The page is prerendered, so a new reel appears the next time the site deploys. When a token is set and Instagram rejects the request, the build fails instead of publishing an empty page.
+
+For a removal, add the ID to `HIDDEN_REELS` even if the reel is still available on Instagram. That filter applies to both the page and the cover route. After deploying, check that the permalink is absent from `/reels` and that `/reels/<id>.jpg` returns 404. If Cloudflare still serves an old copy, purge the affected URLs and check again. New covers revalidate on reuse. Older browser caches may retain a copy for up to 30 days.
 
 ## Conventions
 
@@ -107,7 +114,7 @@ The page is prerendered, so a new reel appears the next time the site deploys. W
 - Each post's structured data includes a `BreadcrumbList` (`postBreadcrumbs` in `src/lib/posts.ts`): the homepage, Writing, then the post.
 - The favicons are cut from `public/photo-1x1.jpg`, with corners rounded by 3/32 of the width. Pages link to `public/icon.png`, which is 96 pixels because Google asks for more than 48 for the icon beside search results. `public/favicon.ico` holds 16, 32 and 48 pixel copies for clients that request that path without reading the page.
 - `/api/subscribe` checks the `SUBSCRIBE_LIMITER` binding in `wrangler.jsonc` before reading a form. It allows 5 requests a minute per visitor address, caps each body at 8 KiB and ignores submissions that fill the hidden `website` field.
-- Put client-side behavior in a `src/lib/` module that the component's `<script>` imports, like `nav-hover.ts` or `stack-tabs.ts`, so it's covered by tests. Logic inside an `.astro` file isn't.
+- Put client-side behavior in a `src/lib/` module that the component's `<script>` imports, like `nav-hover.ts` or `paged-reels.ts`, so it's covered by tests. Logic inside an `.astro` file isn't.
 - CSS is inlined into every page (`build.inlineStylesheets: "always"`) rather than loaded as a separate stylesheet. With an external stylesheet, desktop Chrome occasionally painted pages unstyled on internal navigation before snapping into place, a layout shift of about 0.55 (1.0 on About). Keep it inline unless the CSS grows several times larger than its current ~6 KB gzipped.
 - Tests live in `__tests__/` and run on `bun:test`. `__tests__/support/preload.ts` stands in for Astro's virtual modules (`astro:content`, `astro:env/server` and `astro:middleware`), and browser scripts are tested against [happy-dom](https://github.com/capricorn86/happy-dom) with the helpers in `__tests__/support/dom.ts`.
 
@@ -125,7 +132,11 @@ Manual deployments also require the `main` branch. The deploy job skips other br
 
 The first POST to `/api/subscribe` sends an 8-digit code from `hayden@newsletter.haydenbleasel.com`. A second POST with the address and code confirms the signup. Only that step can add a Resend contact. The native form uses the same endpoint and shows the code input after the redirect.
 
-Each address and segment pair gets its own object, named by a digest. It stores a digest of the latest code, an expiry, an attempt count and send times. Codes expire after 15 minutes, a successful confirmation or five incorrect guesses. Resends replace the previous code and are limited to one per minute and three per rolling hour. An alarm clears the state an hour after the last send. If contact creation fails after a code is consumed, start over and request a fresh code.
+Each address and segment pair gets its own object, named by a digest. It stores a digest of the latest code, an expiry, an attempt count and send times. Codes expire after 15 minutes, a successful confirmation or five incorrect guesses. Resends replace the previous code and are limited to one per minute and three per rolling hour. An alarm clears the verification data an hour after the last send.
+
+After confirmation, the Worker checks the global preference in Resend. It creates a missing contact, adds an active contact to the segment or leaves an unsubscribed contact alone. An ambiguous lookup stops the signup. A consumed code cannot be reused. Never log the outbound lookup URL, email, code or provider response body.
+
+The object keeps only the latest successful signup time, page and invitation text for 365 days. Keep the form, the receipt and `src/pages/privacy.astro` in sync. The tests in `__tests__/worker.test.ts` simulate a repeat signup after an unsubscribe without sending email or touching live contacts. For any live check, use an isolated test list and a dedicated address you control.
 
 ### Deployment credentials
 

@@ -65,6 +65,7 @@ describe("sitemap", () => {
       "/speaking",
       "/press",
       "/reels",
+      "/privacy",
     ]) {
       expect(body).toContain(`${route}</loc>`);
     }

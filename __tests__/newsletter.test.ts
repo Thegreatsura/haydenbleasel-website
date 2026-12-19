@@ -157,24 +157,27 @@ describe("newsletter form", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  test("asks for a fresh code when saving the confirmed signup fails", async () => {
-    history.replaceState(null, "", "/#newsletter-confirm");
-    const { label, status, submit } = setup(() =>
-      Promise.resolve({
-        json: () => Promise.resolve(outcomes.failed),
-        ok: false,
-        status: outcomes.failed.status,
-      })
-    );
-    const code = query<HTMLInputElement>('[name="code"]');
-    code.value = "12345678";
-    submit();
-    await flush();
-    expect(code.disabled).toBe(true);
-    expect(code.value).toBe("");
-    expect(label.textContent).toBe("Subscribe");
-    expect(status.textContent).toBe(outcomes.failed.error);
-  });
+  test.each([outcomes.failed, outcomes.unsubscribed])(
+    "clears the consumed code on $status",
+    async (outcome) => {
+      history.replaceState(null, "", "/#newsletter-confirm");
+      const { label, status, submit } = setup(() =>
+        Promise.resolve({
+          json: () => Promise.resolve(outcome),
+          ok: false,
+          status: outcome.status,
+        })
+      );
+      const code = query<HTMLInputElement>('[name="code"]');
+      code.value = "12345678";
+      submit();
+      await flush();
+      expect(code.disabled).toBe(true);
+      expect(code.value).toBe("");
+      expect(label.textContent).toBe("Subscribe");
+      expect(status.textContent).toBe(outcome.error);
+    }
+  );
 
   test("shows the endpoint's error and lets the reader try again", async () => {
     const { button, control, label, status, submit } = setup(() =>

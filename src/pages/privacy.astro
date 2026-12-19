@@ -1,0 +1,96 @@
+---
+import Page from "@/layouts/page.astro";
+import { getPage } from "@/lib/pages";
+import { identity } from "@/lib/person";
+
+export const prerender = true;
+
+const { description, title } = getPage("/privacy");
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@id": `${identity}/privacy#webpage`,
+  "@type": "WebPage",
+  description,
+  name: title,
+  url: `${identity}/privacy`,
+};
+---
+
+<Page description={description} jsonLd={jsonLd} title={title}>
+  <div class="page-sections">
+    <section class="page-section">
+      <h2 class="section-label">Privacy on haydenbleasel.com</h2>
+      <p>
+        I’m Hayden Bleasel. This is how I handle information when you visit my
+        site or join my mailing list.
+      </p>
+      <p>
+        Cloudflare hosts this site and processes your IP address, browser
+        details and the pages you request to serve and protect it. I use{" "}
+        <a
+          class="text-link"
+          href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/"
+        >
+          Cloudflare Web Analytics
+        </a>{" "}
+        to see which pages people visit and how quickly they load.
+      </p>
+      <p>
+        I don’t use advertising trackers or let advertisers follow you across
+        sites here. The site works the same way with or without your browser’s
+        Do Not Track signal.
+      </p>
+      <p>
+        If you switch between light and dark mode, your browser remembers your
+        choice in local storage. You can remove it by clearing this site’s data.
+      </p>
+    </section>
+
+    <section class="page-section" id="mailing-list">
+      <h2 class="section-label">Mailing list</h2>
+      <p>
+        When you enter your email address, I use{" "}
+        <a class="text-link" href="https://resend.com/legal/privacy-policy">
+          Resend
+        </a>{" "}
+        to send you a confirmation code. You only join the list after you enter
+        that code. Resend stores your address and subscription preferences so I
+        can send you updates about what I’m building.
+      </p>
+      <p>
+        I limit requests by IP address and email address to prevent abuse. Codes
+        expire after 15 minutes. An hour after the last code request, the site
+        clears the verification data and recent send times.
+      </p>
+      <p>
+        I keep the date, time, signup page and wording of the invitation for a
+        year after your latest successful signup. I use a hash of your address
+        and the list ID to find that record without saving another copy of your
+        address.
+      </p>
+      <p>
+        You can unsubscribe using the link in a newsletter. Resend can keep your
+        address on file so you stay unsubscribed. Cloudflare and Resend also
+        keep service logs under their own retention policies.
+      </p>
+    </section>
+
+    <section class="page-section">
+      <h2 class="section-label">Questions and changes</h2>
+      <p>
+        You can{" "}
+        <a class="text-link" href="/contact">
+          message me privately on X
+        </a>{" "}
+        to review, correct or delete your information, or to unsubscribe. Please
+        keep your email address out of public posts and never share a
+        confirmation code. Other sites you visit through links here, including X
+        and Instagram, have their own privacy policies.
+      </p>
+      <p class="muted">
+        Effective <time datetime="2026-12-18">December 18, 2026</time>. I’ll
+        post changes here and update this date.
+      </p>
+    </section>
+  </div>
+</Page>

@@ -40,7 +40,7 @@ describe("redirects", () => {
   test("os1 routes map to their new homes", () => {
     expect(bySource("/appearances")?.destination).toBe("/speaking");
     expect(bySource("/projects")?.destination).toBe("/about#projects");
-    expect(bySource("/stack")?.destination).toBe("/about#stack");
+    expect(bySource("/stack")?.destination).toBe("/about");
     expect(bySource("/work/:path*")?.destination).toBe("/about#work");
     expect(bySource("/posts")?.destination).toBe("https://x.com/haydenbleasel");
     expect(bySource("/code")?.destination).toBe(

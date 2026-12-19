@@ -62,6 +62,13 @@ export const pages: PageMeta[] = [
     slug: "reels",
     title: "Reels",
   },
+  {
+    description:
+      "How I handle information when you visit this site or join my mailing list.",
+    path: "/privacy",
+    slug: "privacy",
+    title: "Privacy",
+  },
 ];
 
 export const getPage = (path: string): PageMeta => {

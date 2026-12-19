@@ -147,7 +147,7 @@ export const redirects: Redirect[] = [
   { destination: "/about#work", permanent: true, source: "/work/:path*" },
   { destination: "/speaking", permanent: true, source: "/appearances" },
   { destination: "/about#projects", permanent: true, source: "/projects" },
-  { destination: "/about#stack", permanent: true, source: "/stack" },
+  { destination: "/about", permanent: true, source: "/stack" },
   {
     destination: "https://x.com/haydenbleasel",
     permanent: true,

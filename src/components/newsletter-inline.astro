@@ -5,11 +5,15 @@
 // A native post redirects back here to #newsletter-<outcome>, which shows the
 // matching notice below (and replaces the form after a signup). The notices
 // come before the form so CSS can hide it.
-import { HONEYPOT_FIELD, outcomes } from "@/lib/subscribe";
+import {
+  HONEYPOT_FIELD,
+  newsletterInvitation,
+  outcomes,
+} from "@/lib/subscribe";
 ---
 
 <section aria-label="Mailing list" class="newsletter">
-  <p>To stay up to date with what I’m building, join my mailing list.</p>
+  <p>{newsletterInvitation}</p>
 
   <div class="newsletter-control" data-newsletter-state="idle">
     {Object.entries(outcomes).map(([outcome, { error, message }]) => {
@@ -123,6 +127,12 @@ import { HONEYPOT_FIELD, outcomes } from "@/lib/subscribe";
       Start over
     </a>
   </div>
+  <p class="muted text-sm">
+    Unsubscribe at any time.{" "}
+    <a class="text-link" href="/privacy">
+      Privacy
+    </a>
+  </p>
 </section>
 
 <script>

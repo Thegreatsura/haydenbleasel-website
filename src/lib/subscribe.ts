@@ -9,6 +9,7 @@ interface NewsletterEnvironment {
     getByName: (name: string) => {
       consume: (digest: ArrayBuffer) => Promise<boolean>;
       issue: (digest: ArrayBuffer) => Promise<boolean>;
+      recordConsent: (invitation: string) => Promise<void>;
     };
   };
   /** Absent in development and tests, where signups aren't limited. */
@@ -19,6 +20,9 @@ interface NewsletterEnvironment {
 // A field people never see (newsletter-inline.astro hides it). Scripts that
 // fill in every input give themselves away by completing it.
 export const HONEYPOT_FIELD = "website";
+
+export const newsletterInvitation =
+  "To stay up to date with what I’m building, join my mailing list.";
 
 // The page script reads these as JSON. A native form post (without
 // JavaScript, or before the script loads) is sent back to the form at
@@ -52,6 +56,11 @@ export const outcomes = {
     error: "Signup is temporarily unavailable. Please try again later.",
     message: "",
     status: 503,
+  },
+  unsubscribed: {
+    error: "This address was unsubscribed. Your preference hasn’t changed.",
+    message: "",
+    status: 409,
   },
 } as const;
 
@@ -142,6 +151,79 @@ const newCode = () => {
 const digest = (value: string) =>
   crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
 
+// Only the private Resend API receives the address. Never log a request URL,
+// contact, or provider error body. Only a missing contact permits creation.
+const addToList = async (
+  email: string,
+  audienceId: string,
+  token: string,
+  send: typeof fetch
+): Promise<Outcome> => {
+  const contacts = "https://api.resend.com/contacts";
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
+  const lookup = await send(`${contacts}/${encodeURIComponent(email)}`, {
+    headers,
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  let response: Response;
+  if (lookup.status === 404) {
+    const error: unknown = await lookup.json();
+    if (
+      !error ||
+      typeof error !== "object" ||
+      !("name" in error) ||
+      error.name !== "not_found"
+    ) {
+      return "failed";
+    }
+    response = await send(contacts, {
+      body: JSON.stringify({ email, segments: [{ id: audienceId }] }),
+      headers,
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } else {
+    if (!lookup.ok) {
+      return "failed";
+    }
+    const contact: unknown = await lookup.json();
+    if (
+      !contact ||
+      typeof contact !== "object" ||
+      !("unsubscribed" in contact)
+    ) {
+      return "failed";
+    }
+    if (contact.unsubscribed === true) {
+      return "unsubscribed";
+    }
+    if (
+      contact.unsubscribed !== false ||
+      !("id" in contact) ||
+      typeof contact.id !== "string" ||
+      !contact.id
+    ) {
+      return "failed";
+    }
+    // Segment membership is independent of a contact's global opt-out.
+    response = await send(
+      `${contacts}/${encodeURIComponent(contact.id)}/segments/${encodeURIComponent(audienceId)}`,
+      {
+        headers,
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+  }
+  return response.ok ? "subscribed" : "failed";
+};
+
 const submit = async (
   email: string,
   code: string,
@@ -154,7 +236,7 @@ const submit = async (
     );
     return "unavailable";
   }
-  // Keep the address and code out of storage, URL parameters and logs.
+  // Keep the address and code out of Worker storage and logs.
   const recipient = JSON.stringify([audienceId, email]);
   const key = await digest(recipient);
   const mailbox = codes.getByName(new Uint8Array(key).toHex());
@@ -164,22 +246,24 @@ const submit = async (
     if (!(await mailbox.consume(proof))) {
       return "invalidCode";
     }
-  } else if (!(await mailbox.issue(proof))) {
+    const result = await addToList(email, audienceId, token, send);
+    if (result === "subscribed") {
+      await mailbox.recordConsent(newsletterInvitation);
+    }
+    return result;
+  }
+  if (!(await mailbox.issue(proof))) {
     // A repeat request gets the same response without sending another email.
     return "confirm";
   }
 
-  const payload = code
-    ? { email, segments: [{ id: audienceId }], unsubscribed: false }
-    : {
-        from: "Hayden Bleasel <hayden@newsletter.haydenbleasel.com>",
-        subject: "Confirm your newsletter signup",
-        text: `Enter this code on haydenbleasel.com to join my mailing list:\n\n${value}\n\nIt expires in 15 minutes. If you didn't request it, you can ignore this email.\n\nHayden`,
-        to: [email],
-      };
-  const resource = code ? "contacts" : "emails";
-  const response = await send(`https://api.resend.com/${resource}`, {
-    body: JSON.stringify(payload),
+  const response = await send("https://api.resend.com/emails", {
+    body: JSON.stringify({
+      from: "Hayden Bleasel <hayden@newsletter.haydenbleasel.com>",
+      subject: "Confirm your newsletter signup",
+      text: `Enter this code on haydenbleasel.com to join my mailing list:\n\n${value}\n\nIt expires in 15 minutes. If you didn't request it, you can ignore this email.\n\nHayden`,
+      to: [email],
+    }),
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
@@ -193,7 +277,7 @@ const submit = async (
     );
     return "failed";
   }
-  return code ? "subscribed" : "confirm";
+  return "confirm";
 };
 
 export const subscribe = async (

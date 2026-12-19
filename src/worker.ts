@@ -4,6 +4,7 @@ export { default } from "@astrojs/cloudflare/entrypoints/server";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const RECEIPT_TTL = 365 * 24 * HOUR;
 const MAX_SENDS = 3;
 const MAX_ATTEMPTS = 5;
 
@@ -11,6 +12,12 @@ interface Challenge {
   attempts: number;
   digest: ArrayBuffer;
   expires: number;
+}
+
+interface Receipt {
+  confirmedAt: number;
+  invitation: string;
+  source: string;
 }
 
 // One object per recipient and segment. The synchronous SQLite-backed KV
@@ -51,7 +58,27 @@ export class NewsletterCodes extends DurableObject {
     return valid;
   }
 
+  // The object name already identifies the recipient and mailing list by
+  // digest. Keep only the latest successful confirmation for this signup.
+  recordConsent(invitation: string) {
+    this.ctx.storage.kv.put<Receipt>("receipt", {
+      confirmedAt: Date.now(),
+      invitation,
+      source: "https://haydenbleasel.com/",
+    });
+  }
+
   async alarm() {
-    await this.ctx.storage.deleteAll();
+    const { storage } = this.ctx;
+    const receipt = storage.kv.get<Receipt>("receipt");
+    // The one-hour cleanup from issue() always runs before receipt expiry.
+    // A later request schedules another cleanup, even if it isn't confirmed.
+    if (receipt && receipt.confirmedAt + RECEIPT_TTL > Date.now()) {
+      storage.kv.delete("pending");
+      storage.kv.delete("sent");
+      await storage.setAlarm(receipt.confirmedAt + RECEIPT_TTL);
+      return;
+    }
+    await storage.deleteAll();
   }
 }

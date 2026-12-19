@@ -69,7 +69,7 @@ export const projects: Project[] = [
     url: "https://github.com/haydenbleasel/eververse",
   },
   {
-    description: "Save up to 50% on LLM costs.",
+    description: "A unified batch API for AI providers.",
     name: "Batchwork",
     status: "Archived",
     url: "https://github.com/haydenbleasel/batchwork",

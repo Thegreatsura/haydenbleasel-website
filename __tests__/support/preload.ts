@@ -34,6 +34,7 @@ export const bindings = {
     getByName: mock((_name: string) => ({
       consume: mock((_proof: ArrayBuffer) => Promise.resolve(false)),
       issue: mock((_proof: ArrayBuffer) => Promise.resolve(true)),
+      recordConsent: mock((_invitation: string) => Promise.resolve()),
     })),
   },
   SUBSCRIBE_LIMITER: { limit: mock(() => Promise.resolve({ success: true })) },

@@ -5,18 +5,11 @@ import Page from "@/layouts/page.astro";
 import { getPage } from "@/lib/pages";
 import { aboutPortrait, identity, person } from "@/lib/person";
 import { projects, projectSchema, vercelProjects } from "@/lib/projects";
-import { categories, stack } from "@/lib/stack";
 
 // Let Astro enforce permanent canonical redirects before serving this page.
 export const prerender = true;
 const { description, title } = getPage("/about");
 const LINK = "text-link";
-const stackSections = categories
-  .map((category) => ({
-    heading: category,
-    items: stack.filter((item) => item.category === category),
-  }))
-  .filter((section) => section.items.length > 0);
 const portraitUrl = new URL(aboutPortrait.path, identity).href;
 const jsonLd = {
   "@context": "https://schema.org",
@@ -410,59 +403,5 @@ const jsonLd = {
         Systems Development.
       </p>
     </section>
-    <section class="home-section" id="stack">
-      <h2 class="section-label">Stack</h2>
-
-      <div class="stack-tabs" role="tablist" aria-label="Tools by category">
-        {stackSections.map((section, index) => (
-          <button
-            aria-controls={`stack-panel-${section.heading}`}
-            aria-selected={index === 0 ? "true" : "false"}
-            class="stack-tab"
-            tabindex={index === 0 ? 0 : -1}
-            data-stack-tab={section.heading}
-            id={`stack-tab-${section.heading}`}
-            role="tab"
-            type="button"
-          >
-            {section.heading}
-          </button>
-        ))}
-        <span aria-hidden="true" class="stack-indicator" />
-      </div>
-
-      <div class="stack-panels">
-        {stackSections.map((section, index) => (
-          <ul
-            aria-labelledby={`stack-tab-${section.heading}`}
-            class="stack-list"
-            data-stack-panel={section.heading}
-            hidden={index !== 0}
-            id={`stack-panel-${section.heading}`}
-            role="tabpanel"
-          >
-            {section.items.map((item) => (
-              <li class="stack-item">
-                <a
-                  class="text-link"
-                  href={item.url}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {item.name}
-                </a>
-                <span class="muted">{item.description}</span>
-              </li>
-            ))}
-          </ul>
-        ))}
-      </div>
-    </section>
   </div>
 </Page>
-
-<script>
-  import { initStackTabs } from "@/lib/stack-tabs";
-
-  initStackTabs();
-</script>

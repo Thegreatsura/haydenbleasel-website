@@ -8,7 +8,12 @@ import {
   test,
 } from "bun:test";
 
-import { HONEYPOT_FIELD, outcomes, subscribe } from "../src/lib/subscribe";
+import {
+  HONEYPOT_FIELD,
+  newsletterInvitation,
+  outcomes,
+  subscribe,
+} from "../src/lib/subscribe";
 import { bindings } from "./support/preload";
 
 // Failures are logged for the Worker's logs; keep them out of the test output.
@@ -48,6 +53,28 @@ const NAVIGATION = {
   Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
   Referer: "http://localhost/?ref=x#newsletter-invalid",
   "Sec-Fetch-Mode": "navigate",
+};
+
+const confirmSignup = async (lookup: Response, write = new Response()) => {
+  const recordConsent = mock((_invitation: string) => Promise.resolve());
+  const send = mock((_url: string, init: RequestInit) =>
+    Promise.resolve(init.method === "POST" ? write : lookup)
+  );
+  const response = await subscribe(
+    buildRequest(" Test+news@example.com ", {}, "12345678"),
+    {
+      ...environment,
+      codes: {
+        getByName: () => ({
+          ...environment.codes.getByName("test"),
+          consume: () => Promise.resolve(true),
+          recordConsent,
+        }),
+      },
+    },
+    send as unknown as typeof fetch
+  );
+  return { recordConsent, response, send };
 };
 
 describe("subscribe", () => {
@@ -226,33 +253,24 @@ describe("subscribe", () => {
     ]);
   });
 
-  test("subscribes a trimmed email to the configured segment only after verification", async () => {
-    const send = mock(() => Promise.resolve(Response.json({ id: "456" })));
-    const response = await subscribe(
-      buildRequest(" test@example.com ", {}, "12345678"),
-      {
-        ...environment,
-        codes: {
-          getByName: () => ({
-            ...environment.codes.getByName("test"),
-            consume: () => Promise.resolve(true),
-          }),
-        },
-      },
-      send as unknown as typeof fetch
+  test("creates only a missing contact and records the signup wording", async () => {
+    const { recordConsent, response, send } = await confirmSignup(
+      Response.json({ name: "not_found" }, { status: 404 })
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       error: "",
       message: "Subscribed!",
     });
+    expect(send.mock.calls[0][0]).toBe(
+      "https://api.resend.com/contacts/test%2Bnews%40example.com"
+    );
     expect(send).toHaveBeenCalledWith(
       "https://api.resend.com/contacts",
       expect.objectContaining({
         body: JSON.stringify({
-          email: "test@example.com",
+          email: "test+news@example.com",
           segments: [{ id: environment.audienceId }],
-          unsubscribed: false,
         }),
         headers: {
           Authorization: "Bearer test-token",
@@ -261,6 +279,67 @@ describe("subscribe", () => {
         method: "POST",
       })
     );
+    expect(recordConsent).toHaveBeenCalledWith(newsletterInvitation);
+  });
+
+  test("a verified address with a global opt-out stays unsubscribed", async () => {
+    const { recordConsent, response, send } = await confirmSignup(
+      Response.json({ id: "previous", unsubscribed: true })
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: outcomes.unsubscribed.error,
+      message: "",
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][1].body).toBeUndefined();
+    expect(recordConsent).not.toHaveBeenCalled();
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  test("only adds an active contact to the segment", async () => {
+    const { recordConsent, response, send } = await confirmSignup(
+      Response.json({ id: "active", unsubscribed: false })
+    );
+    expect(response.status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+    const [, [url, init]] = send.mock.calls;
+    expect(url).toBe(
+      "https://api.resend.com/contacts/active/segments/test-audience-id"
+    );
+    expect(init.method).toBe("POST");
+    expect(init.body).toBeUndefined();
+    expect(recordConsent).toHaveBeenCalledWith(newsletterInvitation);
+  });
+
+  test("never guesses a subscription preference after an unclear lookup", async () => {
+    const lookups = [
+      Response.json({ message: "reader@example.com" }, { status: 429 }),
+      Response.json({ name: "other" }, { status: 404 }),
+      Response.json({ id: "missing-preference" }),
+      Response.json({ unsubscribed: false }),
+      new Response("invalid JSON"),
+    ];
+    const results = await Promise.all(
+      lookups.map((lookup) => confirmSignup(lookup))
+    );
+    for (const { recordConsent, response, send } of results) {
+      expect(response.status).toBe(502);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(recordConsent).not.toHaveBeenCalled();
+    }
+    expect(logged.mock.calls).toEqual([
+      ["Newsletter signup failed: request errored"],
+    ]);
+  });
+
+  test("doesn't record a failed signup", async () => {
+    const { recordConsent, response } = await confirmSignup(
+      Response.json({ id: "active", unsubscribed: false }),
+      new Response(null, { status: 503 })
+    );
+    expect(response.status).toBe(502);
+    expect(recordConsent).not.toHaveBeenCalled();
   });
 
   test("reports missing configuration without sending a request", async () => {
