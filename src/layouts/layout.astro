@@ -1,5 +1,6 @@
 ---
 import "@/styles/globals.css";
+import { serializeJsonLd } from "@/lib/json-ld";
 import { pagePath } from "@/lib/page-path";
 import { homeDescription, homeTitle } from "@/lib/pages";
 import {
@@ -215,7 +216,7 @@ const jsonLd = jsonLdProp ?? {
 
     <script
       type="application/ld+json"
-      set:html={JSON.stringify(jsonLd)}
+      set:html={serializeJsonLd(jsonLd)}
       is:inline
     ></script>
   </head>
