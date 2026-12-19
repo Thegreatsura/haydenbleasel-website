@@ -120,6 +120,8 @@ The deploy workflow also runs every hour and deploys when an event in `appearanc
 
 Manual deployments also require the `main` branch. The deploy job skips other branches and tags.
 
+CI passes the Instagram token only to `bun run build`. A separate `bun run wrangler deploy` step receives the Cloudflare credentials and ships the existing build using the generated `.wrangler/deploy/config.json`.
+
 The deploy workflow needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, and `INSTAGRAM_TOKEN` to list reels on `/reels`. Meta's dashboard lists that token as never expiring, but if it's revoked, deploys fail until the secret is replaced. The Resend credentials are set on the Worker itself:
 
 ```bash

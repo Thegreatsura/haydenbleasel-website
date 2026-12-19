@@ -89,10 +89,13 @@ jobs:
       - name: Test with coverage gate
         run: bun run test:coverage
 
-      - name: Deploy to Cloudflare Workers
+      - name: Build
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+        run: bun run build
+
+      - name: Deploy the built Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # The build lists my reels on /reels with it (src/lib/reels.ts).
-          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
-        run: bun run deploy
+        run: bun run wrangler deploy
