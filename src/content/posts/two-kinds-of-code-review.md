@@ -46,7 +46,7 @@ An OpenAI team ran into this when they [used GPT-6 to clean up their codebase](h
 
 ## Agent review isn't deterministic
 
-I'd use a frontier model for objective review. Whether you run it yourself or through a service like [CodeRabbit](https://www.coderabbit.ai) matters less than the fact that finding issues is non-deterministic (though, CodeRabbit is amazing). Run the same review twice and you'll get different findings.
+I'd use a frontier model for objective review. Whether you run it yourself or through a service like [CodeRabbit](https://www.coderabbit.ai) matters less than the fact that finding issues is non-deterministic (though CodeRabbit is amazing). Run the same review twice and you'll get different findings.
 
 The Claude Code team had one PR go through more than 50 review rounds overnight, so they capped reviews at three rounds. OpenAI tuned Codex review for precision over recall, and says stylistic comments can do more harm than good even when they're technically correct.
 

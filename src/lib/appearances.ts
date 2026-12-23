@@ -10,7 +10,6 @@ export interface Appearance {
     endDate: string;
     timeZone: string;
     location: string;
-    description?: string;
     image?: string;
     video?: string;
   };
@@ -34,8 +33,6 @@ export const appearances: Appearance[] = [
   {
     // Dates from the organizer's linked Partiful event.
     event: {
-      description:
-        "A rooftop conversation with Sentry, Neon and Exa, followed by the Blue Angels over the Bay.",
       endDate: "2026-10-09T16:00:00-07:00",
       location: "Kaiyō Rooftop, San Francisco",
       startDate: "2026-10-09T12:00:00-07:00",
@@ -140,7 +137,7 @@ export const appearances: Appearance[] = [
   },
   {
     title:
-      "Designing Products for the World's Biggest Tech Companies at AcademyXi Panel",
+      "Designing Products for the World's Biggest Tech Companies at Academy Xi Panel",
     type: "Panel",
     year: 2017,
   },
@@ -218,7 +215,7 @@ export const appearances: Appearance[] = [
     year: 2023,
   },
   {
-    title: "Balancing the Grind",
+    title: "Balance the Grind",
     type: "Interview",
     url: "https://balancethegrind.co/interviews/hayden-bleasel-director-of-jellypepper/",
     year: 2020,

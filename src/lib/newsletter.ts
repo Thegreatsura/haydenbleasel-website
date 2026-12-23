@@ -31,10 +31,15 @@ export const initNewsletter = () => {
     label.textContent = button.title;
   };
 
+  // The rate limit applies before the form is read, so a limited native post may
+  // have been either step. Offer the code field, but don't require it.
+  const limited = location.hash === "#newsletter-limited";
   setConfirming(
-    location.hash === "#newsletter-confirm" ||
+    limited ||
+      location.hash === "#newsletter-confirm" ||
       location.hash === "#newsletter-invalidCode"
   );
+  code.required = !(code.disabled || limited);
 
   // A native submit (see subscribe.ts) lands back here at #newsletter-<outcome>.
   // Its notice stays up for this visit (replaceState doesn't change :target),

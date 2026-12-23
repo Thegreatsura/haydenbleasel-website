@@ -30,8 +30,8 @@ export const primaryPortrait = {
 export const person = {
   "@id": personId,
   "@type": "Person",
-  // Education and past employers, as on the About page.
   alternateName: "@haydenbleasel",
+  // Education and past employers, as on the About page.
   alumniOf: [
     {
       "@type": "CollegeOrUniversity",

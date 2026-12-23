@@ -374,18 +374,6 @@
   padding-bottom: 0;
 }
 
-.project-inline-link {
-  white-space: nowrap;
-}
-
-.project-inline-icon {
-  display: inline-block;
-  width: 0.9em;
-  height: 0.9em;
-  margin-right: 0.3em;
-  vertical-align: -0.08em;
-}
-
 .project-icon {
   width: 0.875rem;
   height: 0.875rem;
@@ -483,17 +471,6 @@
   color: var(--muted);
 }
 
-.article-description {
-  font-size: 1rem;
-  line-height: 1.75;
-  color: var(--muted);
-}
-
-.article-publisher {
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-
 .appearance-list {
   display: grid;
   gap: 1rem;
@@ -574,7 +551,11 @@
 
 /* Native posts use :target. The enhanced form keeps the same step in place. */
 .newsletter-control[data-confirming] .newsletter-form,
-:is(#newsletter-confirm, #newsletter-invalidCode):target:not([hidden])
+:is(
+    #newsletter-confirm,
+    #newsletter-invalidCode,
+    #newsletter-limited
+  ):target:not([hidden])
   ~ .newsletter-form {
   flex-wrap: wrap;
   row-gap: 0;
@@ -591,7 +572,11 @@
 
 .newsletter-control[data-confirming]:not([data-newsletter-state="pending"])
   .newsletter-restart,
-:is(#newsletter-confirm, #newsletter-invalidCode):target:not([hidden])
+:is(
+    #newsletter-confirm,
+    #newsletter-invalidCode,
+    #newsletter-limited
+  ):target:not([hidden])
   ~ .newsletter-restart {
   display: block;
   grid-area: 3 / 1;

@@ -24,7 +24,7 @@ The value had to come from somewhere else. I think it's come from five places:
 4. A hosted version, so you don't have to run it.
 5. The creators / maintainers, who spent a good portion of their life investigating and solving the problem.
 
-You can see this last one especially in when large companies buy open source projects. Anthropic [bought Bun](https://bun.com/blog/bun-joins-anthropic), which is MIT licensed and, in Jarred Sumner's words, "makes $0 in revenue". OpenAI [announced a deal for Astral](https://astral.sh/blog/openai), and uv and Ruff are still open source. Either company could have forked the code for free. They paid for the people.
+You can see this last one especially when large companies buy open source projects. Anthropic [bought Bun](https://bun.com/blog/bun-joins-anthropic), which is MIT licensed and, in Jarred Sumner's words, "makes $0 in revenue". OpenAI [announced a deal for Astral](https://astral.sh/blog/openai), and uv and Ruff are still open source. Either company could have forked the code for free. They paid for the people.
 
 ## What AI changes
 

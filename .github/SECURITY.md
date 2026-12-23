@@ -2,8 +2,8 @@
 
 ## Supported Versions
 
-Currently, only the latest on `main` branch is supported with security updates.
+Currently, only the latest version on the `main` branch is supported with security updates.
 
 ## Reporting a Vulnerability
 
-To report a vulnerability, open a new issue or DM me on [Twitter / X](https://twitter.com/haydenbleasel).
+Report vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/haydenbleasel/haydenbleasel/security/advisories/new). Please don't open a public issue.

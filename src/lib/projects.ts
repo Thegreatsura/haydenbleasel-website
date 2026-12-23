@@ -21,7 +21,7 @@ export const projects: Project[] = [
     url: "https://files-sdk.dev",
   },
   {
-    description: "Open-source docs framework for humans and agents",
+    description: "Open-source docs framework for humans and agents.",
     name: "Blume",
     status: "Active",
     url: "https://useblume.dev/",

@@ -61,6 +61,16 @@ const setup = (respond: () => Promise<unknown>) => {
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 
 describe("newsletter form", () => {
+  test("offers the code field without requiring it after a rate-limited native post", () => {
+    history.replaceState(null, "", "/#newsletter-limited");
+    setup(() => reply(true, {}));
+
+    const code = query<HTMLInputElement>('[name="code"]');
+    expect(code.disabled).toBe(false);
+    expect(code.required).toBe(false);
+    expect(location.hash).toBe("");
+  });
+
   test("does nothing on pages without the form", () => {
     document.body.innerHTML = "<form data-newsletter></form>";
 

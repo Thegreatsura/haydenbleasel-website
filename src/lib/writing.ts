@@ -113,6 +113,17 @@ export const writing: WritingItem[] = [
     year: 2026,
   },
   {
+    // Vercel's page says 2025-09-08, with the day and month swapped. npm has
+    // 2.2.0 published on this date.
+    date: "2026-02-09",
+    description: "Animated text streaming and better custom HTML support.",
+    publisher: "Vercel",
+    title:
+      "Streamdown 2.2 - animated streaming and better support for custom HTML",
+    url: "https://vercel.com/changelog/streamdown-2-2",
+    year: 2026,
+  },
+  {
     date: "2026-01-21",
     description: "Composable components for coding apps and AI agents.",
     publisher: "Vercel",
@@ -152,14 +163,6 @@ export const writing: WritingItem[] = [
     year: 2025,
   },
   {
-    date: "2025-11-24",
-    description: "Build visual workflows with drag-and-drop editing and AI.",
-    publisher: "Vercel",
-    title: "Workflow Builder: Build your own workflow automation platform",
-    url: "https://vercel.com/blog/workflow-builder-build-your-own-workflow-automation-platform",
-    year: 2025,
-  },
-  {
     date: "2025-12-05",
     description: "Prebuilt components and actions for multi-tenant platforms.",
     publisher: "Vercel",
@@ -186,19 +189,18 @@ export const writing: WritingItem[] = [
   },
   {
     date: "2025-11-24",
+    description: "Build visual workflows with drag-and-drop editing and AI.",
+    publisher: "Vercel",
+    title: "Workflow Builder: Build your own workflow automation platform",
+    url: "https://vercel.com/blog/workflow-builder-build-your-own-workflow-automation-platform",
+    year: 2025,
+  },
+  {
+    date: "2025-11-24",
     description: "A leaner Markdown renderer with faster code highlighting.",
     publisher: "Vercel",
     title: "Streamdown 1.6 is now available to run faster and ship less code",
     url: "https://vercel.com/changelog/streamdown-1-6-is-now-available-to-run-faster-and-ship-less-code",
-    year: 2025,
-  },
-  {
-    date: "2025-09-08",
-    description: "Animated text streaming and better custom HTML support.",
-    publisher: "Vercel",
-    title:
-      "Streamdown 2.2 - animated streaming and better support for custom HTML",
-    url: "https://vercel.com/changelog/streamdown-2-2",
     year: 2025,
   },
   {
